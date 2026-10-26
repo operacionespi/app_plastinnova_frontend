@@ -14,3 +14,6 @@ export const NOMBRE_TIPO_ENTREGA: Record<NonNullable<EntregaProcesoDto['tipo']>,
   DEVOLUCION: 'Devolución',
   BAJA: 'Baja',
 };
+
+/** Estado de pedido cuyas líneas entran a producción (app.produccion.estado-pedido-para-orden en el backend). */
+export const ESTADO_PEDIDO_PARA_ORDEN = 'SOLICITADO';

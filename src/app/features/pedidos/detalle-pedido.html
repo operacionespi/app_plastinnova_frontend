@@ -25,7 +25,7 @@
         Materiales
       </a>
     }
-    @if (puede.crearOrden && !p.fechaCierre && !p.eliminadoEnFm) {
+    @if (puede.crearOrden && p.estadoActual?.codigo === estadoParaOrden && !p.eliminadoEnFm) {
       <a
         matButton="outlined"
         routerLink="/produccion/nueva"

@@ -27,6 +27,7 @@ import { CorregirCantidad } from '../operador/corregir-cantidad';
 import { CODIGO_NO_SALE, DatosNoSale, mensajeNoSale, NoSale } from '../operador/no-sale';
 import { HistorialLinea } from '../operador/historial-linea';
 import { ReportarAvance } from '../operador/reportar-avance';
+import { ESTADO_PEDIDO_PARA_ORDEN } from '../produccion/produccion';
 import { CambiarEstadoPedido } from './cambiar-estado-pedido';
 import { FechaEntrega } from './fecha-entrega';
 import { UltimoListado } from './ultimo-listado';
@@ -110,6 +111,8 @@ export class DetallePedido {
     verEntregas: this.sesion.tienePermiso(PERMISOS.verEntregas),
     crearOrden: this.sesion.tienePermiso(PERMISOS.gestionarProduccion),
   };
+  /** Solo los pedidos en este estado entran a una orden de producción. */
+  protected readonly estadoParaOrden = ESTADO_PEDIDO_PARA_ORDEN;
   protected readonly codigoNoSale = CODIGO_NO_SALE;
 
   /** Etapas finales (Entregado, No sale): para no ofrecer No sale en una línea que ya terminó. */
