@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   linkedSignal,
   resource,
   signal,
@@ -23,7 +24,10 @@ import { leerProblema } from '../../core/http/problema';
 import { ListaLineas } from './lista-lineas';
 import { Alistamiento, guardarPreferenciasCola, leerPreferenciasCola } from './preferencias-cola';
 
-/** Pantalla principal del operador: las líneas pendientes de la etapa que elige en la tablet. */
+/**
+ * Pantalla principal del operador (las líneas pendientes de la etapa que elige en la tablet) y resumen de
+ * manufactura: las colas de trabajo de cada etapa.
+ */
 @Component({
   selector: 'pi-cola-trabajo',
   imports: [
@@ -38,6 +42,8 @@ import { Alistamiento, guardarPreferenciasCola, leerPreferenciasCola } from './p
 })
 export class ColaTrabajo {
   private readonly api = inject(Api);
+  /** Dato de la ruta: el resumen de manufactura la muestra con su propio título. */
+  readonly titulo = input('Cola de trabajo');
   private readonly lista = viewChild(ListaLineas);
   private readonly preferencias = leerPreferenciasCola();
 

@@ -26,27 +26,26 @@ describe('Navegacion', () => {
     expect(nav.rutaInicio()).toBe('/operador/cola');
   });
 
-  it('coordinador: menú completo, sin búsqueda de operador, entra a pedidos', () => {
+  it('coordinador: menú por categorías, sin búsqueda de operador, entra al resumen comercial', () => {
     const nav = navegacionPara(COORDINADOR);
-    expect(nav.opciones().map((o) => o.etiqueta)).toEqual([
-      'Pedidos',
-      'Cola de trabajo',
-      'Tableros',
-      'Estados',
-      'Sincronización',
+    expect(nav.categorias().map((c) => [c.etiqueta, c.opciones.map((o) => o.etiqueta)])).toEqual([
+      ['Comercial', ['Resumen', 'Pedidos']],
+      ['Manufactura', ['Resumen']],
+      ['Configuración', ['Estados', 'Sincronización']],
     ]);
     expect(nav.modoTablet()).toBe(false);
-    expect(nav.rutaInicio()).toBe('/pedidos');
+    expect(nav.rutaInicio()).toBe('/comercial');
   });
 
   it('sin sesión el inicio es el login (la redirección corre antes que los guards)', () => {
     expect(navegacionPara(null).rutaInicio()).toBe('/login');
   });
 
-  it('gerencia: solo consulta, entra a los tableros', () => {
+  it('gerencia: solo consulta comercial, entra al resumen comercial', () => {
     const nav = navegacionPara(GERENTE);
-    expect(nav.opciones().map((o) => o.etiqueta)).toEqual(['Pedidos', 'Tableros']);
-    expect(nav.rutaInicio()).toBe('/gerencia/tablero');
+    expect(nav.categorias().map((c) => c.etiqueta)).toEqual(['Comercial']);
+    expect(nav.opciones().map((o) => o.etiqueta)).toEqual(['Resumen', 'Pedidos']);
+    expect(nav.rutaInicio()).toBe('/comercial');
     expect(nav.nombreRoles()).toBe('Gerencia');
   });
 

@@ -33,83 +33,119 @@ export const PERMISOS = {
   gestionarEntregas: 'entrega:gestionar',
 } as const;
 
-/** Orden del menú. Las rutas también exigen el permiso (ver app.routes.ts). */
-export const OPCIONES_MENU: readonly OpcionMenu[] = [
+export interface CategoriaMenu {
+  etiqueta: string;
+  opciones: readonly OpcionMenu[];
+}
+
+/** Menú lateral por categorías; la primera opción de Comercial y de Manufactura es su resumen. */
+export const CATEGORIAS_MENU: readonly CategoriaMenu[] = [
   {
-    etiqueta: 'Pedidos',
-    icono: 'list_alt',
-    ruta: '/pedidos',
-    permiso: PERMISOS.verPedidos,
-    roles: ['ADMIN', 'COORDINADOR', 'SUPERVISOR', 'GERENCIA'],
+    etiqueta: 'Comercial',
+    opciones: [
+      {
+        etiqueta: 'Resumen',
+        icono: 'monitoring',
+        ruta: '/comercial',
+        permiso: PERMISOS.verIndicadores,
+      },
+      {
+        etiqueta: 'Pedidos',
+        icono: 'list_alt',
+        ruta: '/pedidos',
+        permiso: PERMISOS.verPedidos,
+        roles: ['ADMIN', 'COORDINADOR', 'SUPERVISOR', 'GERENCIA'],
+      },
+      {
+        etiqueta: 'Inventario',
+        icono: 'inventory_2',
+        ruta: '/inventario',
+        permiso: PERMISOS.verInventario,
+      },
+    ],
   },
+  {
+    etiqueta: 'Manufactura',
+    opciones: [
+      {
+        etiqueta: 'Resumen',
+        icono: 'conveyor_belt',
+        ruta: '/manufactura',
+        permiso: PERMISOS.reportarAvance,
+      },
+      // El resto de roles busca desde el listado de pedidos
+      {
+        etiqueta: 'Buscar pedido',
+        icono: 'search',
+        ruta: '/operador/buscar',
+        permiso: PERMISOS.reportarAvance,
+        roles: ['OPERADOR'],
+      },
+      {
+        etiqueta: 'Producción',
+        icono: 'precision_manufacturing',
+        ruta: '/produccion',
+        permiso: PERMISOS.verProduccion,
+      },
+      {
+        etiqueta: 'Entregas',
+        icono: 'local_shipping',
+        ruta: '/entregas',
+        permiso: PERMISOS.verEntregas,
+      },
+      {
+        etiqueta: 'Lista de materiales',
+        icono: 'schema',
+        ruta: '/materiales',
+        permiso: PERMISOS.verMateriales,
+      },
+    ],
+  },
+  {
+    etiqueta: 'Configuración',
+    opciones: [
+      {
+        etiqueta: 'Estados',
+        icono: 'account_tree',
+        ruta: '/configuracion/estados',
+        permiso: PERMISOS.gestionarEstados,
+      },
+      {
+        etiqueta: 'Sincronización',
+        icono: 'sync',
+        ruta: '/configuracion/sincronizacion',
+        permiso: PERMISOS.sincronizar,
+      },
+      {
+        etiqueta: 'Usuarios',
+        icono: 'manage_accounts',
+        ruta: '/configuracion/usuarios',
+        permiso: PERMISOS.gestionarUsuarios,
+      },
+    ],
+  },
+];
+
+/** Operadores en la tablet: barra superior con su cola y la búsqueda de pedidos. */
+export const OPCIONES_TABLET: readonly OpcionMenu[] = [
   {
     etiqueta: 'Cola de trabajo',
     icono: 'conveyor_belt',
     ruta: '/operador/cola',
     permiso: PERMISOS.reportarAvance,
   },
-  // El resto de roles busca desde el listado de pedidos
   {
     etiqueta: 'Buscar pedido',
     icono: 'search',
     ruta: '/operador/buscar',
     permiso: PERMISOS.reportarAvance,
-    roles: ['OPERADOR'],
-  },
-  {
-    etiqueta: 'Producción',
-    icono: 'precision_manufacturing',
-    ruta: '/produccion',
-    permiso: PERMISOS.verProduccion,
-  },
-  {
-    etiqueta: 'Entregas',
-    icono: 'local_shipping',
-    ruta: '/entregas',
-    permiso: PERMISOS.verEntregas,
-  },
-  {
-    etiqueta: 'Tableros',
-    icono: 'monitoring',
-    ruta: '/gerencia/tablero',
-    permiso: PERMISOS.verIndicadores,
-  },
-  {
-    etiqueta: 'Lista de materiales',
-    icono: 'schema',
-    ruta: '/materiales',
-    permiso: PERMISOS.verMateriales,
-  },
-  {
-    etiqueta: 'Inventario',
-    icono: 'inventory_2',
-    ruta: '/inventario',
-    permiso: PERMISOS.verInventario,
-  },
-  {
-    etiqueta: 'Estados',
-    icono: 'account_tree',
-    ruta: '/configuracion/estados',
-    permiso: PERMISOS.gestionarEstados,
-  },
-  {
-    etiqueta: 'Sincronización',
-    icono: 'sync',
-    ruta: '/configuracion/sincronizacion',
-    permiso: PERMISOS.sincronizar,
-  },
-  {
-    etiqueta: 'Usuarios',
-    icono: 'manage_accounts',
-    ruta: '/configuracion/usuarios',
-    permiso: PERMISOS.gestionarUsuarios,
   },
 ];
 
 /** Pantalla de entrada por rol; los demás roles entran a la primera opción de su menú. */
 const INICIO_POR_ROL: Record<string, string> = {
   OPERADOR: '/operador/cola',
-  GERENCIA: '/gerencia/tablero',
+  GERENCIA: '/comercial',
 };
 
 export const NOMBRES_ROL: Record<string, string> = {
@@ -124,18 +160,26 @@ export const NOMBRES_ROL: Record<string, string> = {
 export class Navegacion {
   private readonly sesion = inject(Sesion);
 
-  readonly opciones = computed(() => {
-    const roles = this.sesion.roles();
-    return OPCIONES_MENU.filter(
-      (o) => this.sesion.tienePermiso(o.permiso) && (!o.roles || o.roles.some((r) => roles.has(r))),
-    );
-  });
-
   /** Solo operadores: diseño para tablet (barra superior con botones grandes, sin menú lateral). */
   readonly modoTablet = computed(() => {
     const roles = this.sesion.roles();
     return roles.size === 1 && roles.has('OPERADOR');
   });
+
+  /** Categorías del menú lateral con las opciones que el usuario puede ver (sin las vacías). */
+  readonly categorias = computed(() =>
+    CATEGORIAS_MENU.map((c) => ({
+      ...c,
+      opciones: c.opciones.filter((o) => this.permitida(o)),
+    })).filter((c) => c.opciones.length),
+  );
+
+  /** Las opciones del menú en orden: las de la tablet o las de las categorías. */
+  readonly opciones = computed(() =>
+    this.modoTablet()
+      ? OPCIONES_TABLET.filter((o) => this.permitida(o))
+      : this.categorias().flatMap((c) => c.opciones),
+  );
 
   readonly nombreRoles = computed(() =>
     [...this.sesion.roles()].map((r) => NOMBRES_ROL[r] ?? r).join(', '),
@@ -145,6 +189,11 @@ export class Navegacion {
    * Las redirecciones del router se evalúan antes que los guards: sin sesión se va directo al login,
    * así después de ingresar no se termina en una ruta calculada sin roles.
    */
+  private permitida(o: OpcionMenu): boolean {
+    const roles = this.sesion.roles();
+    return this.sesion.tienePermiso(o.permiso) && (!o.roles || o.roles.some((r) => roles.has(r)));
+  }
+
   rutaInicio(): string {
     if (!this.sesion.autenticado()) {
       return '/login';

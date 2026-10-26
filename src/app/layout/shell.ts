@@ -2,6 +2,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -13,7 +14,7 @@ import { MenuUsuario } from './menu-usuario';
 
 /**
  * Marco de las pantallas privadas. Operadores (tablet): barra superior con botones grandes.
- * Demás roles: menú lateral, fijo en pantallas anchas y desplegable en angostas.
+ * Demás roles: menú lateral por categorías, fijo en pantallas anchas y desplegable en angostas.
  */
 @Component({
   selector: 'pi-shell',
@@ -26,6 +27,7 @@ import { MenuUsuario } from './menu-usuario';
     MatListModule,
     MatIconModule,
     MatButtonModule,
+    MatDividerModule,
     MenuUsuario,
   ],
   templateUrl: './shell.html',

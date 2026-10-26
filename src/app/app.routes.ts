@@ -147,12 +147,21 @@ export const routes: Routes = [
           import('./features/usuarios/gestion-usuarios').then((m) => m.GestionUsuarios),
         data: { permiso: PERMISOS.gestionarUsuarios },
       },
+      // Resúmenes de las categorías del menú
       {
-        path: 'gerencia/tablero',
-        title: 'Tableros',
+        path: 'comercial',
+        title: 'Comercial',
         loadComponent: () => import('./features/gerencia/tablero').then((m) => m.Tablero),
-        data: { permiso: PERMISOS.verIndicadores },
+        data: { permiso: PERMISOS.verIndicadores, titulo: 'Resumen comercial' },
       },
+      {
+        path: 'manufactura',
+        title: 'Manufactura',
+        loadComponent: () => import('./features/operador/cola-trabajo').then((m) => m.ColaTrabajo),
+        data: { permiso: PERMISOS.reportarAvance, titulo: 'Resumen de manufactura' },
+      },
+      // Enlaces anteriores al menú por categorías
+      { path: 'gerencia/tablero', redirectTo: 'comercial' },
       {
         path: 'cuenta',
         title: 'Cambiar contraseña',
