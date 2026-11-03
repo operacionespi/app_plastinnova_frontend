@@ -49,10 +49,8 @@
               <a
                 mat-list-item
                 [routerLink]="opcion.ruta"
-                routerLinkActive
-                #activa="routerLinkActive"
-                [activated]="activa.isActive"
-                ariaCurrentWhenActive="page"
+                [activated]="opcion.ruta === rutaActiva()"
+                [attr.aria-current]="opcion.ruta === rutaActiva() ? 'page' : null"
                 (click)="pantallaAncha() || menu.close()"
               >
                 <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>

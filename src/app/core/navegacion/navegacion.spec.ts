@@ -58,6 +58,23 @@ describe('Navegacion', () => {
     expect(navegacionPara(admin).opciones().at(-1)?.etiqueta).toBe('Usuarios');
   });
 
+  it('con producción: fábricas y rutas en Configuración; se marca la opción más específica', () => {
+    const nav = navegacionPara({
+      ...COORDINADOR,
+      permisos: [...COORDINADOR.permisos, 'produccion:ver'],
+    });
+    expect(nav.categorias().at(-1)?.opciones.map((o) => o.etiqueta)).toEqual([
+      'Estados',
+      'Sincronización',
+      'Fábricas',
+      'Rutas de producción',
+    ]);
+    expect(nav.opcionActiva('/produccion/fabricas')).toBe('/produccion/fabricas');
+    expect(nav.opcionActiva('/produccion/rutas?x=1')).toBe('/produccion/rutas');
+    expect(nav.opcionActiva('/produccion/12')).toBe('/produccion');
+    expect(nav.opcionActiva('/produccionx')).toBeUndefined();
+  });
+
   it('con contraseña temporal entra a cambiarla', () => {
     const nav = navegacionPara({ ...OPERADOR, permisos: [], debeCambiarContrasena: true });
     expect(nav.opciones()).toEqual([]);

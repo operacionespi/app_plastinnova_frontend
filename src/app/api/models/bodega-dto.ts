@@ -5,4 +5,5 @@ export interface BodegaDto {
   codigo?: string;
   descripcion?: string;
   id?: number;
+  tipo?: 'ALMACEN' | 'FABRICA' | 'PRODUCTO_TERMINADO' | 'OTRO';
 }

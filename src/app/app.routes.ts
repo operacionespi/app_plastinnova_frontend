@@ -85,6 +85,12 @@ export const routes: Routes = [
         data: { permiso: PERMISOS.verProduccion },
       },
       {
+        path: 'produccion/fabricas',
+        title: 'Fábricas',
+        loadComponent: () => import('./features/produccion/fabricas').then((m) => m.Fabricas),
+        data: { permiso: PERMISOS.verProduccion },
+      },
+      {
         path: 'produccion/:id',
         title: 'Orden de producción',
         loadComponent: () =>

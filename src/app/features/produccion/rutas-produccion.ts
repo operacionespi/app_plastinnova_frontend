@@ -7,6 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api } from '../../api/api';
+import { fabricaListar } from '../../api/fn/fabricas/fabrica-listar';
 import { rutaProduccionEliminar } from '../../api/fn/rutas-de-produccion/ruta-produccion-eliminar';
 import { rutaProduccionListar } from '../../api/fn/rutas-de-produccion/ruta-produccion-listar';
 import { rutaProduccionProcesos } from '../../api/fn/rutas-de-produccion/ruta-produccion-procesos';
@@ -20,7 +21,7 @@ import { Confirmacion, DatosConfirmacion } from '../../core/ui/confirmacion';
 import { DatosRuta, FormularioRuta } from './formulario-ruta';
 import { ItemsRuta } from './items-ruta';
 
-/** Catálogo de rutas: qué procesos recorre cada ítem. Los ítems sin ruta recorren todos. */
+/** Catálogo de rutas: qué procesos recorre cada ítem y qué fábrica hace cada uno. Los ítems sin ruta recorren todos. */
 @Component({
   selector: 'pi-rutas-produccion',
   imports: [MatButtonModule, MatIconModule, MatProgressBarModule, RouterLink],
@@ -32,7 +33,11 @@ import { ItemsRuta } from './items-ruta';
     <div class="cabecera">
       <h1>Rutas de producción</h1>
       <span class="espacio"></span>
-      @if (puedeGestionar && procesos.hasValue()) {
+      <a matButton="outlined" routerLink="/produccion/fabricas">
+        <mat-icon>factory</mat-icon>
+        Fábricas
+      </a>
+      @if (puedeGestionar && procesos.hasValue() && fabricas.hasValue()) {
         <button matButton="filled" type="button" (click)="editar()">
           <mat-icon>add</mat-icon>
           Nueva ruta
@@ -46,7 +51,9 @@ import { ItemsRuta } from './items-ruta';
         @for (e of p.procesos ?? []; track e.id) {
           {{ e.nombre }} →
         }
-        {{ p.recepcion?.nombre }}. Cambiar una ruta no afecta las órdenes ya creadas.
+        {{ p.recepcion?.nombre }}. Cada paso lo hace una fábrica que tenga ese proceso (y puede
+        tener otra para los pedidos internacionales). Cambiar una ruta no afecta las órdenes ya
+        creadas.
       </p>
     }
 
@@ -70,14 +77,24 @@ import { ItemsRuta } from './items-ruta';
                 <span class="secundario">{{ r.descripcion }}</span>
               }
               <ol class="pasos" [attr.aria-label]="'Procesos de ' + r.nombre">
-                @for (e of r.etapas ?? []; track e.id) {
-                  <li>
+                @for (p of r.pasos ?? []; track p.etapa?.id) {
+                  <li [class.sin-fabrica]="!p.fabrica">
                     <span
                       class="punto"
                       aria-hidden="true"
-                      [style.background-color]="e.color ?? null"
+                      [style.background-color]="p.etapa?.color ?? null"
                     ></span>
-                    {{ e.nombre }}
+                    {{ p.etapa?.nombre }}
+                    <span class="fabrica">
+                      @if (p.fabrica) {
+                        {{ p.fabrica.codigo }}
+                        @if (p.fabricaInternacional) {
+                          · Int. {{ p.fabricaInternacional.codigo }}
+                        }
+                      } @else {
+                        sin fábrica
+                      }
+                    </span>
                   </li>
                 }
                 <li class="final">{{ procesos.value()?.recepcion?.nombre }}</li>
@@ -197,10 +214,18 @@ import { ItemsRuta } from './items-ruta';
         margin-left: 6px;
         color: var(--mat-sys-on-surface-variant);
       }
+      li.sin-fabrica {
+        background-color: var(--mat-sys-error-container);
+        color: var(--mat-sys-on-error-container);
+      }
       li.final {
         background-color: var(--mat-sys-secondary-container);
         color: var(--mat-sys-on-secondary-container);
       }
+    }
+    .fabrica {
+      font: var(--mat-sys-label-medium);
+      opacity: 0.8;
     }
     .punto {
       width: 10px;
@@ -254,6 +279,9 @@ export class RutasProduccion {
     loader: () =>
       this.api.invoke(rutaProduccionProcesos, {}, new HttpContext().set(MANEJA_ERRORES, true)),
   });
+  protected readonly fabricas = resource({
+    loader: () => this.api.invoke(fabricaListar, {}, new HttpContext().set(MANEJA_ERRORES, true)),
+  });
   protected readonly error = computed(() =>
     this.rutas.error() ? leerProblema(this.rutas.error()).mensaje : null,
   );
@@ -262,7 +290,11 @@ export class RutasProduccion {
   protected editar(ruta?: RutaProduccionDto): void {
     this.dialogos
       .open<FormularioRuta, DatosRuta, RutaProduccionDto>(FormularioRuta, {
-        data: { ruta, procesos: this.procesos.value()?.procesos ?? [] },
+        data: {
+          ruta,
+          procesos: this.procesos.value()?.procesos ?? [],
+          fabricas: (this.fabricas.value() ?? []).filter((f) => f.tipo === 'FABRICA'),
+        },
         width: '560px',
         maxWidth: '95vw',
       })

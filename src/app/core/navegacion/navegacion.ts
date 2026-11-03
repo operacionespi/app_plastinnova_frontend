@@ -117,6 +117,18 @@ export const CATEGORIAS_MENU: readonly CategoriaMenu[] = [
         permiso: PERMISOS.sincronizar,
       },
       {
+        etiqueta: 'Fábricas',
+        icono: 'factory',
+        ruta: '/produccion/fabricas',
+        permiso: PERMISOS.verProduccion,
+      },
+      {
+        etiqueta: 'Rutas de producción',
+        icono: 'route',
+        ruta: '/produccion/rutas',
+        permiso: PERMISOS.verProduccion,
+      },
+      {
         etiqueta: 'Usuarios',
         icono: 'manage_accounts',
         ruta: '/configuracion/usuarios',
@@ -180,6 +192,18 @@ export class Navegacion {
       ? OPCIONES_TABLET.filter((o) => this.permitida(o))
       : this.categorias().flatMap((c) => c.opciones),
   );
+
+  /**
+   * Ruta de la opción del menú que corresponde a la URL: la más específica que la contiene, así en
+   * /produccion/fabricas se marca Fábricas y no también Producción (que sí se marca en /produccion/12).
+   */
+  opcionActiva(url: string): string | undefined {
+    const ruta = url.split(/[?#]/)[0];
+    return this.opciones()
+      .map((o) => o.ruta)
+      .filter((r) => ruta === r || ruta.startsWith(r + '/'))
+      .sort((a, b) => b.length - a.length)[0];
+  }
 
   readonly nombreRoles = computed(() =>
     [...this.sesion.roles()].map((r) => NOMBRES_ROL[r] ?? r).join(', '),

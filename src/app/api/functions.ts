@@ -107,6 +107,12 @@ export type { InventarioExistencias$Params as InventarioExistencias$Params } fro
 export { inventarioExistencias as inventarioExistencias } from './fn/inventario/inventario-existencias';
 export type { InventarioBodegas$Params as InventarioBodegas$Params } from './fn/inventario/inventario-bodegas';
 export { inventarioBodegas as inventarioBodegas } from './fn/inventario/inventario-bodegas';
+export type { FabricaCambiarTipo$Params as FabricaCambiarTipo$Params } from './fn/fabricas/fabrica-cambiar-tipo';
+export { fabricaCambiarTipo as fabricaCambiarTipo } from './fn/fabricas/fabrica-cambiar-tipo';
+export type { FabricaAsignarProcesos$Params as FabricaAsignarProcesos$Params } from './fn/fabricas/fabrica-asignar-procesos';
+export { fabricaAsignarProcesos as fabricaAsignarProcesos } from './fn/fabricas/fabrica-asignar-procesos';
+export type { FabricaListar$Params as FabricaListar$Params } from './fn/fabricas/fabrica-listar';
+export { fabricaListar as fabricaListar } from './fn/fabricas/fabrica-listar';
 export type { EstadosPedidoObtener$Params as EstadosPedidoObtener$Params } from './fn/catalogo-estados-de-pedido/estados-pedido-obtener';
 export { estadosPedidoObtener as estadosPedidoObtener } from './fn/catalogo-estados-de-pedido/estados-pedido-obtener';
 export type { EstadosPedidoActualizar$Params as EstadosPedidoActualizar$Params } from './fn/catalogo-estados-de-pedido/estados-pedido-actualizar';
