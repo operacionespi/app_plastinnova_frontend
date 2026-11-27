@@ -14,9 +14,9 @@
   @let e = entregas.value();
   <h1>Entregas del pedido {{ e.numeroPedido }}</h1>
   <p class="ayuda">
-    {{ e.cliente }}. Cada remisión saca el producto de {{ e.bodega }}, primero lo comprometido para
-    la línea y luego lo libre. La línea pasa a Entregado cuando sus remisiones completan lo
-    solicitado.
+    {{ e.cliente }}. Cada remisión saca el producto de la bodega de la línea (la de su reserva o,
+    sin reserva, la de producto terminado nacional o internacional), primero lo comprometido para la
+    línea y luego lo libre. La línea pasa a Entregado cuando sus remisiones completan lo solicitado.
   </p>
   @if (e.motivoCerrado) {
     <p class="aviso" role="status">
@@ -89,7 +89,7 @@
                 {{ l.maximoEntregable | number }}
                 <span class="secundario bloque"
                   >{{ l.reservada | number: '1.0-6' }} comprometidas ·
-                  {{ l.libre | number: '1.0-6' }} libres</span
+                  {{ l.libre | number: '1.0-6' }} libres en {{ l.bodega }}</span
                 >
               }
             </td>

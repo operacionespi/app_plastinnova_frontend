@@ -4,7 +4,6 @@
 import { LineaEntregaDto } from '../models/linea-entrega-dto';
 import { RemisionDto } from '../models/remision-dto';
 export interface EntregasPedidoDto {
-  bodega?: string;
   cliente?: string;
   lineas?: Array<LineaEntregaDto>;
   motivoCerrado?: string;

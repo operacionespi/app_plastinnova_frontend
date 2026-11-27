@@ -75,6 +75,10 @@ export type { OrdenProduccionListar$Params as OrdenProduccionListar$Params } fro
 export { ordenProduccionListar as ordenProduccionListar } from './fn/ordenes-de-produccion/orden-produccion-listar';
 export type { OrdenProduccionCrear$Params as OrdenProduccionCrear$Params } from './fn/ordenes-de-produccion/orden-produccion-crear';
 export { ordenProduccionCrear as ordenProduccionCrear } from './fn/ordenes-de-produccion/orden-produccion-crear';
+export type { OrdenProduccionReservarComponentes$Params as OrdenProduccionReservarComponentes$Params } from './fn/ordenes-de-produccion/orden-produccion-reservar-componentes';
+export { ordenProduccionReservarComponentes as ordenProduccionReservarComponentes } from './fn/ordenes-de-produccion/orden-produccion-reservar-componentes';
+export type { OrdenProduccionLiberarComponentes$Params as OrdenProduccionLiberarComponentes$Params } from './fn/ordenes-de-produccion/orden-produccion-liberar-componentes';
+export { ordenProduccionLiberarComponentes as ordenProduccionLiberarComponentes } from './fn/ordenes-de-produccion/orden-produccion-liberar-componentes';
 export type { OrdenProduccionAgregarProducto$Params as OrdenProduccionAgregarProducto$Params } from './fn/ordenes-de-produccion/orden-produccion-agregar-producto';
 export { ordenProduccionAgregarProducto as ordenProduccionAgregarProducto } from './fn/ordenes-de-produccion/orden-produccion-agregar-producto';
 export type { OrdenProduccionVincular$Params as OrdenProduccionVincular$Params } from './fn/ordenes-de-produccion/orden-produccion-vincular';
@@ -85,6 +89,8 @@ export type { OrdenProduccionDarDeBaja$Params as OrdenProduccionDarDeBaja$Params
 export { ordenProduccionDarDeBaja as ordenProduccionDarDeBaja } from './fn/ordenes-de-produccion/orden-produccion-dar-de-baja';
 export type { OrdenProduccionAnular$Params as OrdenProduccionAnular$Params } from './fn/ordenes-de-produccion/orden-produccion-anular';
 export { ordenProduccionAnular as ordenProduccionAnular } from './fn/ordenes-de-produccion/orden-produccion-anular';
+export type { OrdenProduccionAsignarReservasPendientes$Params as OrdenProduccionAsignarReservasPendientes$Params } from './fn/ordenes-de-produccion/orden-produccion-asignar-reservas-pendientes';
+export { ordenProduccionAsignarReservasPendientes as ordenProduccionAsignarReservasPendientes } from './fn/ordenes-de-produccion/orden-produccion-asignar-reservas-pendientes';
 export type { OrdenProduccionCandidatas$Params as OrdenProduccionCandidatas$Params } from './fn/ordenes-de-produccion/orden-produccion-candidatas';
 export { ordenProduccionCandidatas as ordenProduccionCandidatas } from './fn/ordenes-de-produccion/orden-produccion-candidatas';
 export type { OrdenProduccionLineasPendientes$Params as OrdenProduccionLineasPendientes$Params } from './fn/ordenes-de-produccion/orden-produccion-lineas-pendientes';

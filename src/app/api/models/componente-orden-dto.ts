@@ -9,6 +9,8 @@ export interface ComponenteOrdenDto {
   descripcion?: string;
   libre?: number;
   requerido?: number;
+  reservado?: number;
+  reservadoCompleto?: boolean;
   tipo?: 'PRODUCTO_TERMINADO' | 'SEMITERMINADO' | 'MATERIA_PRIMA';
   unidad?: string;
 }

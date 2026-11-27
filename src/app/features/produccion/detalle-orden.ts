@@ -13,8 +13,10 @@ import { firstValueFrom } from 'rxjs';
 import { Api } from '../../api/api';
 import { ordenProduccionAnular } from '../../api/fn/ordenes-de-produccion/orden-produccion-anular';
 import { ordenProduccionDesvincular } from '../../api/fn/ordenes-de-produccion/orden-produccion-desvincular';
+import { ordenProduccionLiberarComponentes } from '../../api/fn/ordenes-de-produccion/orden-produccion-liberar-componentes';
 import { ordenProduccionObtener } from '../../api/fn/ordenes-de-produccion/orden-produccion-obtener';
 import { ordenProduccionQuitarProducto } from '../../api/fn/ordenes-de-produccion/orden-produccion-quitar-producto';
+import { ordenProduccionReservarComponentes } from '../../api/fn/ordenes-de-produccion/orden-produccion-reservar-componentes';
 import { HistorialOrdenDto } from '../../api/models/historial-orden-dto';
 import { LineaOrdenDto } from '../../api/models/linea-orden-dto';
 import { OrdenProduccionDto } from '../../api/models/orden-produccion-dto';
@@ -76,6 +78,7 @@ export class DetalleOrden {
   protected readonly puede = {
     gestionar: this.sesion.tienePermiso(PERMISOS.gestionarProduccion),
     entregar: this.sesion.tienePermiso(PERMISOS.reportarAvance),
+    reservar: this.sesion.tienePermiso(PERMISOS.reservarInventario),
   };
   protected readonly nombreEstado = NOMBRE_ESTADO_ORDEN;
   protected readonly nombreHistorial = NOMBRE_TIPO_HISTORIAL;
@@ -87,6 +90,7 @@ export class DetalleOrden {
     'bodega',
     'porUnidad',
     'requerido',
+    'reservado',
     'libre',
   ];
 
@@ -102,6 +106,20 @@ export class DetalleOrden {
     (this.orden.value()?.productos ?? []).some((p) => !p.terminado),
   );
   protected readonly ocupado = signal(false);
+  private readonly componentesEnCurso = computed(() =>
+    (this.orden.value()?.productos ?? [])
+      .filter((p) => !p.terminado)
+      .flatMap((p) => p.componentes ?? [])
+      .filter((c) => c.bodega),
+  );
+  protected readonly tieneReservas = computed(() =>
+    (this.orden.value()?.productos ?? []).some((p) =>
+      (p.componentes ?? []).some((c) => (c.reservado ?? 0) > 0),
+    ),
+  );
+  protected readonly reservaCompleta = computed(() =>
+    this.componentesEnCurso().every((c) => c.reservadoCompleto),
+  );
 
   protected faltanMateriales(p: ProductoOrdenDto): boolean {
     return (p.componentes ?? []).some((c) => !c.alcanza);
@@ -187,13 +205,50 @@ export class DetalleOrden {
     );
   }
 
+  protected async reservarComponentes(o: OrdenProduccionDto): Promise<void> {
+    this.ocupado.set(true);
+    try {
+      const actualizada = await this.api.invoke(
+        ordenProduccionReservarComponentes,
+        { id: o.id ?? 0 },
+        new HttpContext().set(MANEJA_ERRORES, true),
+      );
+      this.orden.set(actualizada);
+      this.avisos.exito(
+        this.reservaCompleta()
+          ? `${actualizada.numero}: componentes reservados.`
+          : `${actualizada.numero}: se reservó lo que alcanzó; faltan componentes sin libre suficiente.`,
+      );
+    } catch (e) {
+      this.avisos.error(leerProblema(e).mensaje);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  protected async liberarComponentes(o: OrdenProduccionDto): Promise<void> {
+    await this.confirmarYEjecutar(
+      {
+        titulo: 'Liberar componentes',
+        mensaje: `Lo reservado por ${o.numero} queda libre para otras órdenes o pedidos. La orden vuelve a esperar su turno.`,
+        accion: 'Liberar',
+      },
+      () =>
+        this.api.invoke(
+          ordenProduccionLiberarComponentes,
+          { id: o.id ?? 0 },
+          new HttpContext().set(MANEJA_ERRORES, true),
+        ),
+    );
+  }
+
   protected anular(o: OrdenProduccionDto): void {
     this.dialogos
       .open<Justificacion, DatosJustificacion, OrdenProduccionDto>(Justificacion, {
         data: {
           titulo: `Anular ${o.numero}`,
           mensaje:
-            'La orden no se podrá retomar. Las piezas en proceso salen de la orden, lo que llegó al almacén sigue en el inventario y las líneas que atiende quedan en su etapa.',
+            'La orden no se podrá retomar. Las piezas en proceso salen de la orden, lo que llegó al almacén sigue en el inventario, sus componentes reservados quedan libres y las líneas que atiende quedan en su etapa.',
           accion: 'Anular orden',
           ejecutar: (justificacion) =>
             this.api.invoke(

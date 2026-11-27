@@ -12,7 +12,6 @@ const ENTREGAS: EntregasPedidoDto = {
   pedidoId: 9,
   numeroPedido: '20451',
   cliente: 'Cliente IT',
-  bodega: '1A001',
   lineas: [
     {
       detalleId: 1,
@@ -23,6 +22,7 @@ const ENTREGAS: EntregasPedidoDto = {
       cantidadSolicitada: 10,
       cantidadEntregada: 4,
       cantidadPorEntregar: 6,
+      bodega: '1P004',
       reservada: 5,
       libre: 0,
       maximoEntregable: 5,

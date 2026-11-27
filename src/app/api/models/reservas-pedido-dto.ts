@@ -3,7 +3,8 @@
 
 import { ReservaLineaDto } from '../models/reserva-linea-dto';
 export interface ReservasPedidoDto {
-  bodega?: string;
+  bodegaInternacional?: string;
+  bodegaNacional?: string;
   estado?: 'SIN_COMPROMETER' | 'PARCIAL' | 'COMPROMETIDO' | 'NO_APLICA';
   lineas?: Array<ReservaLineaDto>;
   numeroPedido?: string;

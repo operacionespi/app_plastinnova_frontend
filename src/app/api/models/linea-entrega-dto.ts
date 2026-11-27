@@ -3,6 +3,7 @@
 
 import { EstadoResponseDto } from '../models/estado-response-dto';
 export interface LineaEntregaDto {
+  bodega?: string;
   cantidadEntregada?: number;
   cantidadPorEntregar?: number;
   cantidadSolicitada?: number;

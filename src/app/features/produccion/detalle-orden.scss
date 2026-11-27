@@ -144,6 +144,20 @@ td .secundario {
   font-weight: 500;
 }
 
+.completo {
+  color: var(--mat-sys-primary);
+  font-weight: 500;
+}
+
+.estado-reserva {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
 .acciones {
   width: 48px;
   text-align: center;

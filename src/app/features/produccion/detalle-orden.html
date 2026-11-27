@@ -42,7 +42,42 @@
         </button>
       }
     }
+    @if (abierta && puede.reservar && enProceso()) {
+      @if (tieneReservas()) {
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="ocupado()"
+          (click)="liberarComponentes(o)"
+        >
+          <mat-icon>lock_open</mat-icon>
+          Liberar componentes
+        </button>
+      }
+      @if (!reservaCompleta()) {
+        <button
+          matButton="tonal"
+          type="button"
+          [disabled]="ocupado()"
+          matTooltip="Reserva ya lo que alcance, sin esperar el turno de la orden"
+          (click)="reservarComponentes(o)"
+        >
+          <mat-icon>lock</mat-icon>
+          Reservar componentes
+        </button>
+      }
+    }
   </div>
+  @if (abierta && enProceso()) {
+    <p class="estado-reserva" role="status">
+      <mat-icon aria-hidden="true">{{ reservaCompleta() ? 'lock' : 'hourglass_empty' }}</mat-icon>
+      {{
+        reservaCompleta()
+          ? 'Todos los componentes están reservados para la orden.'
+          : 'Faltan componentes por reservar: se asignan por orden de llegada con «Asignar pendientes» en la lista de órdenes.'
+      }}
+    </p>
+  }
 
   <section class="datos" aria-label="Datos de la orden">
     <dl>
@@ -266,9 +301,10 @@
             }
           </summary>
           <p class="ayuda">
-            Componentes del primer nivel de la lista de materiales. Se consumen de su bodega al
-            entregar a {{ o.etapaRecepcion?.nombre }} o al dar de baja, sin tocar lo comprometido
-            por pedidos; si alguno no alcanza, se rechaza.
+            Componentes del primer nivel de la lista de materiales. La orden reserva cada uno
+            completo en su bodega (todo o nada), por orden de llegada. Se consumen al entregar a
+            {{ o.etapaRecepcion?.nombre }} o al dar de baja: primero lo reservado y luego lo libre,
+            sin tocar lo comprometido por otros; si alguno no alcanza, se rechaza.
           </p>
           @if (p.componentes?.length) {
             <div class="tabla">
@@ -303,6 +339,17 @@
                   </th>
                   <td mat-cell *matCellDef="let c" class="numero" [class.falta]="!c.alcanza">
                     {{ c.requerido | number: '1.0-6' }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="reservado">
+                  <th mat-header-cell *matHeaderCellDef class="numero">Reservado</th>
+                  <td
+                    mat-cell
+                    *matCellDef="let c"
+                    class="numero"
+                    [class.completo]="abierta && !p.terminado && c.bodega && c.reservadoCompleto"
+                  >
+                    {{ c.bodega ? (c.reservado | number: '1.0-6') : '—' }}
                   </td>
                 </ng-container>
                 <ng-container matColumnDef="libre">

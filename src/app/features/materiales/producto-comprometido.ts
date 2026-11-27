@@ -32,8 +32,8 @@ export const NOMBRE_ESTADO_COMPROMISO: Record<EstadoCompromiso, string> = {
 };
 
 /**
- * Producto terminado del pedido en la bodega de producto terminado: lo que cada línea tiene comprometido, lo que hay
- * y lo libre. Comprometer reserva lo libre para el pedido; lo producido entra ya comprometido para su línea. Al
+ * Producto terminado del pedido: lo que cada línea tiene comprometido en su bodega (por defecto la de producto
+ * terminado de su tipo, nacional o internacional), lo que hay y lo libre. Comprometer reserva lo libre para el pedido; lo producido entra ya comprometido para su línea. Al
  * entregarse con una remisión o facturarse el pedido, lo reservado sale de la bodega.
  */
 @Component({
@@ -76,10 +76,12 @@ export const NOMBRE_ESTADO_COMPROMISO: Record<EstadoCompromiso, string> = {
       </div>
     } @else if (reservas.value(); as r) {
       <p class="ayuda">
-        Unidades de la bodega {{ r.bodega }} apartadas para este pedido. Libre es lo que hay en la
-        bodega menos lo que tienen comprometido todos los pedidos. Lo producido entra a la bodega
-        comprometido para su línea al llegar a Almacén 1. Las remisiones sacan primero lo
-        comprometido; al facturar el pedido sale lo que quede.
+        Unidades apartadas para este pedido. Cada línea reserva en una sola bodega: por defecto
+        {{ r.bodegaNacional }} si es nacional y {{ r.bodegaInternacional }} si es internacional, o
+        la que se elija al cambiar lo comprometido. Libre es lo que hay en la bodega menos lo que
+        tienen comprometido los pedidos y las órdenes de producción. Lo producido entra comprometido
+        para su línea al llegar a Almacén 1. Las remisiones sacan primero lo comprometido; al
+        facturar el pedido sale lo que quede.
       </p>
       @if (r.lineas?.length) {
         <div class="tabla">
@@ -96,6 +98,10 @@ export const NOMBRE_ESTADO_COMPROMISO: Record<EstadoCompromiso, string> = {
             <ng-container matColumnDef="estado">
               <th mat-header-cell *matHeaderCellDef>Etapa</th>
               <td mat-cell *matCellDef="let l" class="nowrap">{{ l.estadoLinea }}</td>
+            </ng-container>
+            <ng-container matColumnDef="bodega">
+              <th mat-header-cell *matHeaderCellDef>Bodega</th>
+              <td mat-cell *matCellDef="let l" class="nowrap">{{ l.bodega }}</td>
             </ng-container>
             <ng-container matColumnDef="solicitada">
               <th mat-header-cell *matHeaderCellDef class="numero">Solicitado</th>
@@ -142,19 +148,22 @@ export const NOMBRE_ESTADO_COMPROMISO: Record<EstadoCompromiso, string> = {
                     >info</mat-icon
                   >
                 } @else if (puedeReservar) {
-                  <!-- Sin nada libre ni reservado no hay qué cambiar; el tooltip dice por qué -->
+                  <!-- Siempre se puede cambiar: aunque no haya libre en su bodega, se puede elegir otra -->
                   <button
                     matIconButton
                     type="button"
                     disabledInteractive
-                    [disabled]="ocupado() || !(l.maximoReservable || l.reservada)"
+                    [disabled]="ocupado()"
                     [attr.aria-label]="'Cambiar lo comprometido de ' + l.productoSku"
                     [matTooltip]="
                       l.maximoReservable || l.reservada
                         ? 'Cambiar lo comprometido'
-                        : 'No hay ' + l.itemCodigo + ' libre en ' + r.bodega
+                        : l.itemCodigo +
+                          ': no hay libre en ' +
+                          l.bodega +
+                          '; puede elegir otra bodega'
                     "
-                    (click)="cambiar(r, l)"
+                    (click)="cambiar(l)"
                   >
                     <mat-icon>edit</mat-icon>
                   </button>
@@ -278,6 +287,7 @@ export class ProductoComprometido {
   protected readonly columnas = [
     'producto',
     'estado',
+    'bodega',
     'solicitada',
     'reservada',
     'existencia',
@@ -316,7 +326,7 @@ export class ProductoComprometido {
       this.avisos.exito(
         nuevo > 0
           ? `Pedido ${r.numeroPedido}: ${NOMBRE_ESTADO_COMPROMISO[r.estado ?? 'PARCIAL'].toLowerCase()}.`
-          : `No hay producto libre en ${r.bodega} para este pedido.`,
+          : `No hay producto libre para este pedido en las bodegas de sus líneas.`,
       );
     }
   }
@@ -327,7 +337,7 @@ export class ProductoComprometido {
         .open<Confirmacion, DatosConfirmacion, boolean>(Confirmacion, {
           data: {
             titulo: 'Liberar el pedido',
-            mensaje: `Lo comprometido por el pedido ${r.numeroPedido} vuelve a quedar libre en ${r.bodega} para otros pedidos.`,
+            mensaje: `Lo comprometido por el pedido ${r.numeroPedido} vuelve a quedar libre para otros pedidos y órdenes.`,
             accion: 'Liberar',
           },
         })
@@ -348,10 +358,10 @@ export class ProductoComprometido {
     }
   }
 
-  protected cambiar(r: ReservasPedidoDto, linea: ReservaLineaDto): void {
+  protected cambiar(linea: ReservaLineaDto): void {
     this.dialogos
       .open<ReservarLinea, DatosReservarLinea, ReservasPedidoDto>(ReservarLinea, {
-        data: { pedidoId: this.pedidoId(), bodega: r.bodega ?? '', linea },
+        data: { pedidoId: this.pedidoId(), linea },
         width: '480px',
         maxWidth: '95vw',
       })

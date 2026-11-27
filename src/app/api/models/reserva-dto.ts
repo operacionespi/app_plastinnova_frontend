@@ -10,9 +10,12 @@ export interface ReservaDto {
   id?: number;
   itemCodigo?: string;
   itemDescripcion?: string;
+  numeroOrden?: string;
   numeroPedido?: string;
+  ordenId?: number;
   pedidoId?: number;
   posicion?: number;
+  productoOrden?: string;
   unidad?: string;
   usuario?: string;
 }
