@@ -3,6 +3,5 @@
 
 export interface UsuarioCreacionRequestDto {
   email: string;
-  nombreCompleto: string;
   roles: Array<string>;
 }

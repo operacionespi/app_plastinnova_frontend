@@ -46,7 +46,10 @@
               <span class="tu">(usted)</span>
             }
           </span>
-          <span class="secundario">{{ u.email }}</span>
+          <!-- Sin empleado enlazado el nombre es el correo: no se repite -->
+          @if (u.nombreCompleto !== u.email) {
+            <span class="secundario">{{ u.email }}</span>
+          }
         </td>
       </ng-container>
 

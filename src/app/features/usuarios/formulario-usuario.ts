@@ -57,7 +57,6 @@ export class FormularioUsuario {
 
   protected readonly datos = signal({
     email: this.entrada.usuario?.email ?? '',
-    nombreCompleto: this.entrada.usuario?.nombreCompleto ?? '',
     roles: [...(this.entrada.usuario?.roles ?? [])],
   });
   // Mismas reglas que el backend (UsuarioCreacionRequestDTO / UsuarioEdicionRequestDTO)
@@ -65,8 +64,6 @@ export class FormularioUsuario {
     required(d.email, { message: 'Escriba el correo.' });
     email(d.email, { message: 'El correo no es válido.' });
     maxLength(d.email, 150, { message: 'Máximo 150 caracteres.' });
-    required(d.nombreCompleto, { message: 'Escriba el nombre.' });
-    maxLength(d.nombreCompleto, 150, { message: 'Máximo 150 caracteres.' });
     validate(d.roles, ({ value }) =>
       value().length ? undefined : { kind: 'sinRoles', message: 'Asigne al menos un rol.' },
     );
@@ -93,7 +90,7 @@ export class FormularioUsuario {
     evento.preventDefault();
     this.error.set(null);
     await submit(this.formulario, async () => {
-      const { email: correo, nombreCompleto, roles } = this.datos();
+      const { email: correo, roles } = this.datos();
       const contexto = new HttpContext().set(MANEJA_ERRORES, true);
       try {
         const resultado = this.entrada.usuario
@@ -101,7 +98,7 @@ export class FormularioUsuario {
               usuarioActualizar,
               {
                 id: this.entrada.usuario.id ?? 0,
-                body: { nombreCompleto: nombreCompleto.trim(), roles },
+                body: { roles },
               },
               contexto,
             )
@@ -110,7 +107,6 @@ export class FormularioUsuario {
               {
                 body: {
                   email: correo.trim().toLowerCase(),
-                  nombreCompleto: nombreCompleto.trim(),
                   roles,
                 },
               },

@@ -22,13 +22,19 @@
       </mat-form-field>
     }
 
-    <mat-form-field appearance="outline">
-      <mat-label>Nombre completo</mat-label>
-      <input matInput autocomplete="off" [formField]="formulario.nombreCompleto" />
-      @for (e of formulario.nombreCompleto().errors(); track e.kind) {
-        <mat-error>{{ e.message }}</mat-error>
-      }
-    </mat-form-field>
+    <!-- El nombre es del empleado enlazado a la cuenta (lo registra Ahorro y Préstamo): aquí no se edita -->
+    @if (edicion) {
+      <p class="correo">
+        <span class="etiqueta">Nombre</span>
+        {{ entrada.usuario?.nombreCompleto }}
+        <span class="nota">Es el del empleado enlazado a la cuenta; sin empleado, el correo.</span>
+      </p>
+    } @else {
+      <p class="nota">
+        El nombre se toma del empleado enlazado a la cuenta en Ahorro y Préstamo; mientras no tenga
+        uno, se muestra el correo.
+      </p>
+    }
 
     <fieldset class="roles" aria-describedby="error-roles">
       <legend>Roles</legend>
