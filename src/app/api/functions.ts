@@ -75,6 +75,8 @@ export type { OrdenProduccionListar$Params as OrdenProduccionListar$Params } fro
 export { ordenProduccionListar as ordenProduccionListar } from './fn/ordenes-de-produccion/orden-produccion-listar';
 export type { OrdenProduccionCrear$Params as OrdenProduccionCrear$Params } from './fn/ordenes-de-produccion/orden-produccion-crear';
 export { ordenProduccionCrear as ordenProduccionCrear } from './fn/ordenes-de-produccion/orden-produccion-crear';
+export type { OrdenProduccionSolicitarMaterial$Params as OrdenProduccionSolicitarMaterial$Params } from './fn/ordenes-de-produccion/orden-produccion-solicitar-material';
+export { ordenProduccionSolicitarMaterial as ordenProduccionSolicitarMaterial } from './fn/ordenes-de-produccion/orden-produccion-solicitar-material';
 export type { OrdenProduccionReservarComponentes$Params as OrdenProduccionReservarComponentes$Params } from './fn/ordenes-de-produccion/orden-produccion-reservar-componentes';
 export { ordenProduccionReservarComponentes as ordenProduccionReservarComponentes } from './fn/ordenes-de-produccion/orden-produccion-reservar-componentes';
 export type { OrdenProduccionLiberarComponentes$Params as OrdenProduccionLiberarComponentes$Params } from './fn/ordenes-de-produccion/orden-produccion-liberar-componentes';
@@ -83,6 +85,8 @@ export type { OrdenProduccionAgregarProducto$Params as OrdenProduccionAgregarPro
 export { ordenProduccionAgregarProducto as ordenProduccionAgregarProducto } from './fn/ordenes-de-produccion/orden-produccion-agregar-producto';
 export type { OrdenProduccionVincular$Params as OrdenProduccionVincular$Params } from './fn/ordenes-de-produccion/orden-produccion-vincular';
 export { ordenProduccionVincular as ordenProduccionVincular } from './fn/ordenes-de-produccion/orden-produccion-vincular';
+export type { OrdenProduccionIniciarProduccion$Params as OrdenProduccionIniciarProduccion$Params } from './fn/ordenes-de-produccion/orden-produccion-iniciar-produccion';
+export { ordenProduccionIniciarProduccion as ordenProduccionIniciarProduccion } from './fn/ordenes-de-produccion/orden-produccion-iniciar-produccion';
 export type { OrdenProduccionEntregar$Params as OrdenProduccionEntregar$Params } from './fn/ordenes-de-produccion/orden-produccion-entregar';
 export { ordenProduccionEntregar as ordenProduccionEntregar } from './fn/ordenes-de-produccion/orden-produccion-entregar';
 export type { OrdenProduccionDarDeBaja$Params as OrdenProduccionDarDeBaja$Params } from './fn/ordenes-de-produccion/orden-produccion-dar-de-baja';
@@ -165,6 +169,16 @@ export type { AuthAuthenticate$Params as AuthAuthenticate$Params } from './fn/au
 export { authAuthenticate as authAuthenticate } from './fn/auth-controller/auth-authenticate';
 export type { AuthUsuarioActual$Params as AuthUsuarioActual$Params } from './fn/auth-controller/auth-usuario-actual';
 export { authUsuarioActual as authUsuarioActual } from './fn/auth-controller/auth-usuario-actual';
+export type { SolicitudMaterialRecibir$Params as SolicitudMaterialRecibir$Params } from './fn/solicitudes-de-material/solicitud-material-recibir';
+export { solicitudMaterialRecibir as solicitudMaterialRecibir } from './fn/solicitudes-de-material/solicitud-material-recibir';
+export type { SolicitudMaterialDespachar$Params as SolicitudMaterialDespachar$Params } from './fn/solicitudes-de-material/solicitud-material-despachar';
+export { solicitudMaterialDespachar as solicitudMaterialDespachar } from './fn/solicitudes-de-material/solicitud-material-despachar';
+export type { SolicitudMaterialAnular$Params as SolicitudMaterialAnular$Params } from './fn/solicitudes-de-material/solicitud-material-anular';
+export { solicitudMaterialAnular as solicitudMaterialAnular } from './fn/solicitudes-de-material/solicitud-material-anular';
+export type { SolicitudMaterialListar$Params as SolicitudMaterialListar$Params } from './fn/solicitudes-de-material/solicitud-material-listar';
+export { solicitudMaterialListar as solicitudMaterialListar } from './fn/solicitudes-de-material/solicitud-material-listar';
+export type { SolicitudMaterialObtener$Params as SolicitudMaterialObtener$Params } from './fn/solicitudes-de-material/solicitud-material-obtener';
+export { solicitudMaterialObtener as solicitudMaterialObtener } from './fn/solicitudes-de-material/solicitud-material-obtener';
 export type { SincronizacionListar$Params as SincronizacionListar$Params } from './fn/sincronizacion-file-maker/sincronizacion-listar';
 export { sincronizacionListar as sincronizacionListar } from './fn/sincronizacion-file-maker/sincronizacion-listar';
 export type { SincronizacionEjecutar$Params as SincronizacionEjecutar$Params } from './fn/sincronizacion-file-maker/sincronizacion-ejecutar';

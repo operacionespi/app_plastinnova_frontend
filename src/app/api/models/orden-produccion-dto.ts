@@ -6,9 +6,11 @@ import { EstadoResponseDto } from '../models/estado-response-dto';
 import { HistorialOrdenDto } from '../models/historial-orden-dto';
 import { MovimientoDto } from '../models/movimiento-dto';
 import { ProductoOrdenDto } from '../models/producto-orden-dto';
+import { SolicitudMaterialDto } from '../models/solicitud-material-dto';
 export interface OrdenProduccionDto {
+  componentesReservados?: boolean;
   entregas?: Array<EntregaProcesoDto>;
-  estado?: 'ABIERTA' | 'TERMINADA' | 'ANULADA';
+  estado?: 'PROGRAMADA' | 'EN_PRODUCCION' | 'TERMINADA' | 'ANULADA';
   etapaRecepcion?: EstadoResponseDto;
   fechaCierre?: string;
   fechaCreacion?: string;
@@ -19,5 +21,6 @@ export interface OrdenProduccionDto {
   numero?: string;
   observaciones?: string;
   productos?: Array<ProductoOrdenDto>;
+  solicitudes?: Array<SolicitudMaterialDto>;
   usuarioCreacion?: string;
 }

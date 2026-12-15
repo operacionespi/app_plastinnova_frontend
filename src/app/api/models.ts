@@ -14,6 +14,7 @@ export type { CargaListaMaterialesDto } from './models/carga-lista-materiales-dt
 export type { ComponenteOrdenDto } from './models/componente-orden-dto';
 export type { ContrasenaTemporalResponseDto } from './models/contrasena-temporal-response-dto';
 export type { CorreccionCantidadRequestDto } from './models/correccion-cantidad-request-dto';
+export type { DespachoSolicitudRequestDto } from './models/despacho-solicitud-request-dto';
 export type { EdicionOrdenRequestDto } from './models/edicion-orden-request-dto';
 export type { EntregaProcesoDto } from './models/entrega-proceso-dto';
 export type { EntregaProcesoRequestDto } from './models/entrega-proceso-request-dto';
@@ -43,6 +44,7 @@ export type { LineaEntregaDto } from './models/linea-entrega-dto';
 export type { LineaMaterialesDto } from './models/linea-materiales-dto';
 export type { LineaOrdenDto } from './models/linea-orden-dto';
 export type { LineaRemisionRequestDto } from './models/linea-remision-request-dto';
+export type { LineaSolicitudDto } from './models/linea-solicitud-dto';
 export type { LoginRequestDto } from './models/login-request-dto';
 export type { MaterialesPedidoDto } from './models/materiales-pedido-dto';
 export type { MovimientoDto } from './models/movimiento-dto';
@@ -62,6 +64,7 @@ export type { PagedModelOrdenProduccionResumenDto } from './models/paged-model-o
 export type { PagedModelPedidoResumenDto } from './models/paged-model-pedido-resumen-dto';
 export type { PagedModelRemisionDto } from './models/paged-model-remision-dto';
 export type { PagedModelReservaDto } from './models/paged-model-reserva-dto';
+export type { PagedModelSolicitudMaterialDto } from './models/paged-model-solicitud-material-dto';
 export type { PagedModelSyncLogResponseDto } from './models/paged-model-sync-log-response-dto';
 export type { PageMetadata } from './models/page-metadata';
 export type { PasoRutaDto } from './models/paso-ruta-dto';
@@ -86,8 +89,11 @@ export type { ResultadoEliminacionDto } from './models/resultado-eliminacion-dto
 export type { RolResponseDto } from './models/rol-response-dto';
 export type { RutaProduccionDto } from './models/ruta-produccion-dto';
 export type { RutaProduccionRequestDto } from './models/ruta-produccion-request-dto';
+export type { SaldoSlotDto } from './models/saldo-slot-dto';
 export type { SlotDto } from './models/slot-dto';
+export type { SlotLinea } from './models/slot-linea';
 export type { SlotRequestDto } from './models/slot-request-dto';
+export type { SolicitudMaterialDto } from './models/solicitud-material-dto';
 export type { SyncLogResponseDto } from './models/sync-log-response-dto';
 export type { TipoBodegaRequestDto } from './models/tipo-bodega-request-dto';
 export type { TokenResponseDto } from './models/token-response-dto';

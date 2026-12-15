@@ -12,10 +12,12 @@
   </div>
 } @else if (orden.hasValue()) {
   @let o = orden.value();
-  @let abierta = o.estado === 'ABIERTA';
+  @let programada = o.estado === 'PROGRAMADA';
+  @let enProduccion = o.estado === 'EN_PRODUCCION';
+  @let abierta = programada || enProduccion;
   <div class="cabecera">
     <h1>{{ o.numero }}</h1>
-    <span [class]="'etiqueta ' + o.estado">{{ nombreEstado[o.estado ?? 'ABIERTA'] }}</span>
+    <span [class]="'etiqueta ' + o.estado">{{ nombreEstado[o.estado ?? 'PROGRAMADA'] }}</span>
     <span class="espacio"></span>
     @if (abierta && puede.gestionar) {
       <button matButton="outlined" type="button" [disabled]="ocupado()" (click)="anular(o)">
@@ -43,7 +45,7 @@
       }
     }
     @if (abierta && puede.reservar && enProceso()) {
-      @if (tieneReservas()) {
+      @if (programada && tieneReservas()) {
         <button
           matButton="outlined"
           type="button"
@@ -67,15 +69,43 @@
         </button>
       }
     }
+    @if (abierta && puede.gestionar && enProceso() && porSolicitar()) {
+      <button matButton="tonal" type="button" [disabled]="ocupado()" (click)="solicitarMaterial(o)">
+        <mat-icon>move_up</mat-icon>
+        Solicitar material
+      </button>
+    }
+    @if (programada && puede.gestionar) {
+      <span
+        [matTooltip]="
+          o.componentesReservados ? '' : 'Se habilita cuando todos los componentes estén reservados'
+        "
+      >
+        <button
+          matButton="filled"
+          type="button"
+          [disabled]="ocupado() || !o.componentesReservados"
+          (click)="iniciarProduccion(o)"
+        >
+          <mat-icon>play_arrow</mat-icon>
+          Iniciar producción
+        </button>
+      </span>
+    }
   </div>
   @if (abierta && enProceso()) {
     <p class="estado-reserva" role="status">
       <mat-icon aria-hidden="true">{{ reservaCompleta() ? 'lock' : 'hourglass_empty' }}</mat-icon>
-      {{
-        reservaCompleta()
-          ? 'Todos los componentes están reservados para la orden.'
-          : 'Faltan componentes por reservar: se asignan por orden de llegada con «Asignar pendientes» en la lista de órdenes.'
-      }}
+      @if (enProduccion) {
+        En producción con todos sus componentes reservados. El primer proceso entrega cuando el
+        material está en su fábrica (solicitado y despachado). Si aumenta una cantidad o agrega un
+        producto, sus componentes deben alcanzar.
+      } @else if (reservaCompleta()) {
+        Todos los componentes están reservados: la orden puede iniciar producción.
+      } @else {
+        Faltan componentes por reservar: se asignan por orden de llegada con «Asignar pendientes» en
+        la lista de órdenes. La orden inicia producción cuando estén todos.
+      }
     </p>
   }
 
@@ -110,8 +140,9 @@
     <h2 id="titulo-productos">Productos</h2>
     <p class="ayuda">
       Cada proceso entrega sus piezas al siguiente de la ruta; el último las entrega a
-      {{ o.etapaRecepcion?.nombre }}, donde se consumen los materiales y lo producido entra a la
-      bodega comprometido para las líneas. Las líneas van en el proceso de sus piezas más atrasadas.
+      {{ o.etapaRecepcion?.nombre }}, donde lo producido entra a la bodega comprometido para las
+      líneas. Los materiales se consumen en la fábrica del primer proceso cuando este entrega sus
+      piezas. Las líneas van en el proceso de sus piezas más atrasadas.
     </p>
     @for (p of o.productos ?? []; track p.id) {
       <article class="producto" [attr.aria-labelledby]="'producto-' + p.id">
@@ -122,7 +153,11 @@
             </h3>
             <span class="secundario">
               {{ p.cantidad | number }} {{ p.unidad }} · ruta
-              {{ p.ruta ?? 'con todos los procesos' }} · entra a {{ p.bodegaDestino }}
+              {{ p.ruta ?? 'con todos los procesos' }}
+              @if (p.fabricaConsumo) {
+                · consume en {{ p.fabricaConsumo }}
+              }
+              · entra a {{ p.bodegaDestino }}
               @if (p.cantidadBaja) {
                 · {{ p.cantidadBaja | number }} de baja
               }
@@ -152,17 +187,19 @@
                 <mat-icon>edit</mat-icon>
                 Cantidad
               </button>
-              <button
-                matButton="outlined"
-                type="button"
-                [disabled]="ocupado()"
-                (click)="darDeBaja(o, p)"
-              >
-                <mat-icon>delete_sweep</mat-icon>
-                Dar de baja
-              </button>
+              @if (enProduccion) {
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="ocupado()"
+                  (click)="darDeBaja(o, p)"
+                >
+                  <mat-icon>delete_sweep</mat-icon>
+                  Dar de baja
+                </button>
+              }
             }
-            @if (puede.entregar) {
+            @if (enProduccion && puede.entregar) {
               <button
                 matButton="filled"
                 type="button"
@@ -178,10 +215,21 @@
           }
         </header>
 
+        @if (abierta && !p.terminado && sinFabrica(p)) {
+          <p class="estado-reserva" role="status">
+            <mat-icon aria-hidden="true">warning</mat-icon>
+            {{
+              p.ruta
+                ? 'La ruta «' + p.ruta + '» no indica la fábrica de su primer paso'
+                : 'No tiene ruta de producción'
+            }}: asígnela en <a routerLink="/produccion/rutas">Rutas de producción</a> para solicitar
+            material e iniciar producción.
+          </p>
+        }
         <ol class="flujo" [attr.aria-label]="'Piezas de ' + p.itemCodigo + ' por proceso'">
           @for (e of p.etapas ?? []; track e.etapa?.id) {
             <li [style.border-top-color]="e.etapa?.color ?? null" [class.vacia]="!e.cantidad">
-              @if (abierta && puede.entregar && e.cantidad) {
+              @if (enProduccion && puede.entregar && e.cantidad) {
                 <button
                   type="button"
                   class="paso"
@@ -296,15 +344,17 @@
             @if (abierta && !p.terminado && faltanMateriales(p)) {
               <span class="etiqueta falta">
                 <mat-icon aria-hidden="true">warning</mat-icon>
-                Faltan para las {{ p.enProceso | number }} piezas en proceso
+                Faltan para las piezas por consumir
               </span>
             }
           </summary>
           <p class="ayuda">
             Componentes del primer nivel de la lista de materiales. La orden reserva cada uno
-            completo en su bodega (todo o nada), por orden de llegada. Se consumen al entregar a
-            {{ o.etapaRecepcion?.nombre }} o al dar de baja: primero lo reservado y luego lo libre,
-            sin tocar lo comprometido por otros; si alguno no alcanza, se rechaza.
+            completo en su bodega (todo o nada), por orden de llegada; al despachar la solicitud de
+            material, la reserva pasa a la fábrica del primer proceso. Se consumen en esa fábrica
+            cuando el primer proceso entrega sus piezas o las da de baja: primero lo reservado y
+            luego lo libre, sin tocar lo comprometido por otros; si alguno no alcanza, se rechaza.
+            Las piezas devueltas al primer proceso no consumen otra vez.
           </p>
           @if (p.componentes?.length) {
             <div class="tabla">
@@ -335,7 +385,7 @@
                 </ng-container>
                 <ng-container matColumnDef="requerido">
                   <th mat-header-cell *matHeaderCellDef class="numero">
-                    {{ abierta && !p.terminado ? 'Para lo en proceso' : 'Consumido' }}
+                    {{ abierta && !p.terminado ? 'Por consumir' : 'Consumido' }}
                   </th>
                   <td mat-cell *matCellDef="let c" class="numero" [class.falta]="!c.alcanza">
                     {{ c.requerido | number: '1.0-6' }}
@@ -350,6 +400,16 @@
                     [class.completo]="abierta && !p.terminado && c.bodega && c.reservadoCompleto"
                   >
                     {{ c.bodega ? (c.reservado | number: '1.0-6') : '—' }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="enFabrica">
+                  <th mat-header-cell *matHeaderCellDef class="numero">
+                    En {{ p.fabricaConsumo ?? 'fábrica' }}
+                  </th>
+                  <td mat-cell *matCellDef="let c" class="numero">
+                    {{
+                      c.bodega && p.fabricaConsumo ? (c.reservadoEnFabrica | number: '1.0-6') : '—'
+                    }}
                   </td>
                 </ng-container>
                 <ng-container matColumnDef="libre">
@@ -371,6 +431,37 @@
       </article>
     }
   </section>
+
+  @if (o.solicitudes?.length) {
+    <section aria-labelledby="titulo-solicitudes">
+      <h2 id="titulo-solicitudes">Solicitudes de material</h2>
+      <ol class="lista">
+        @for (s of o.solicitudes; track s.id) {
+          <li>
+            <span class="codigo">{{ s.numero }}</span>
+            {{ s.bodegaOrigen?.codigo }} → {{ s.fabrica?.codigo }}:
+            @for (l of s.lineas ?? []; track l.id; let ultima = $last) {
+              {{ l.cantidadDespachada ?? l.cantidad | number: '1.0-6' }} {{ l.unidad }} de
+              {{ l.itemCodigo }}{{ ultima ? '' : ',' }}
+            }
+            <span [class]="'etiqueta solicitud ' + s.estado">{{
+              nombreSolicitud[s.estado ?? 'PENDIENTE']
+            }}</span>
+            <span class="secundario">
+              · {{ s.fechaCreacion | utc | date: 'd MMM y, h:mm a' }} · {{ s.usuarioCreacion }}
+            </span>
+            @if (s.motivoAnulacion) {
+              <span class="observacion">{{ s.motivoAnulacion }}</span>
+            }
+          </li>
+        }
+      </ol>
+      <a matButton routerLink="/solicitudes-material">
+        <mat-icon>move_up</mat-icon>
+        Ver la bandeja de solicitudes
+      </a>
+    </section>
+  }
 
   @if (o.entregas?.length) {
     <section aria-labelledby="titulo-entregas">

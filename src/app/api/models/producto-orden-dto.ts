@@ -13,11 +13,13 @@ export interface ProductoOrdenDto {
   conEntregas?: boolean;
   enProceso?: number;
   etapas?: Array<EtapaProductoDto>;
+  fabricaConsumo?: string;
   id?: number;
   itemCodigo?: string;
   itemDescripcion?: string;
   lineas?: Array<LineaOrdenDto>;
   pendienteDeLineas?: number;
+  piezasConsumidas?: number;
   porAsignar?: number;
   ruta?: string;
   terminado?: boolean;

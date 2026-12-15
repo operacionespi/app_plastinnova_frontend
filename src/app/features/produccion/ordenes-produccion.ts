@@ -23,13 +23,16 @@ import { leerProblema } from '../../core/http/problema';
 import { PERMISOS } from '../../core/navegacion/navegacion';
 import { Avisos } from '../../core/ui/avisos';
 import { DiaPipe, UtcPipe } from '../../core/ui/fechas';
-import { EstadoOrden, NOMBRE_ESTADO_ORDEN } from './produccion';
+import { ESTADOS_ABIERTOS, EstadoOrden, NOMBRE_ESTADO_ORDEN } from './produccion';
 
 const POR_PAGINA = 25;
 
+/** «ABIERTAS» = programadas y en producción; null = todas. */
+type FiltroEstado = 'ABIERTAS' | EstadoOrden | null;
+
 interface Filtros {
   texto: string;
-  estado: EstadoOrden | null;
+  estado: FiltroEstado;
   etapaId: number | null;
 }
 
@@ -97,6 +100,7 @@ interface Filtros {
         <mat-label>Estado</mat-label>
         <mat-select [formField]="formulario.estado" (selectionChange)="buscar()">
           <mat-option [value]="null">Todas</mat-option>
+          <mat-option value="ABIERTAS">Abiertas</mat-option>
           @for (e of estados; track e) {
             <mat-option [value]="e">{{ nombreEstado[e] }}</mat-option>
           }
@@ -158,7 +162,7 @@ interface Filtros {
             <ng-container matColumnDef="etapa">
               <th mat-header-cell *matHeaderCellDef>En proceso</th>
               <td mat-cell *matCellDef="let o">
-                @if (o.estado === 'ABIERTA') {
+                @if (o.estado === 'EN_PRODUCCION') {
                   <div class="procesos">
                     @for (e of o.enProceso; track e.etapa.id) {
                       <span class="proceso">
@@ -270,10 +274,10 @@ export class OrdenesProduccion {
   protected readonly puedeReservar = this.sesion.tienePermiso(PERMISOS.reservarInventario);
   protected readonly asignando = signal(false);
   protected readonly columnas = ['numero', 'productos', 'cantidad', 'etapa', 'pedidos', 'fecha'];
-  protected readonly estados: EstadoOrden[] = ['ABIERTA', 'TERMINADA', 'ANULADA'];
+  protected readonly estados: EstadoOrden[] = ['PROGRAMADA', 'EN_PRODUCCION', 'TERMINADA', 'ANULADA'];
   protected readonly nombreEstado = NOMBRE_ESTADO_ORDEN;
 
-  protected readonly datos = signal<Filtros>({ texto: '', estado: 'ABIERTA', etapaId: null });
+  protected readonly datos = signal<Filtros>({ texto: '', estado: 'ABIERTAS', etapaId: null });
   protected readonly formulario = form(this.datos);
   protected readonly filtros = signal<Filtros>(this.datos());
   protected readonly numeroPagina = signal(0);
@@ -287,7 +291,7 @@ export class OrdenesProduccion {
     loader: ({ params: { texto, estado, etapaId, pagina, tamano } }) =>
       this.api.invoke(
         ordenProduccionListar,
-        { texto, estado: estado ?? undefined, etapaId: etapaId ?? undefined, pagina, tamano },
+        { texto, estado: estadosDe(estado), etapaId: etapaId ?? undefined, pagina, tamano },
         new HttpContext().set(MANEJA_ERRORES, true),
       ),
   });
@@ -329,6 +333,15 @@ export class OrdenesProduccion {
 
   // Las filas de mat-table no tienen tipo en la plantilla
   protected nombreDe(o: OrdenProduccionResumenDto): string {
-    return NOMBRE_ESTADO_ORDEN[o.estado ?? 'ABIERTA'];
+    return o.estado === 'PROGRAMADA'
+      ? 'Programada: sin iniciar producción'
+      : NOMBRE_ESTADO_ORDEN[o.estado ?? 'PROGRAMADA'];
   }
+}
+
+function estadosDe(filtro: FiltroEstado): EstadoOrden[] | undefined {
+  if (filtro === 'ABIERTAS') {
+    return ESTADOS_ABIERTOS;
+  }
+  return filtro ? [filtro] : undefined;
 }

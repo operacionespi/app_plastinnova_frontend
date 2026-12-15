@@ -11,6 +11,7 @@ export interface ComponenteOrdenDto {
   requerido?: number;
   reservado?: number;
   reservadoCompleto?: boolean;
+  reservadoEnFabrica?: number;
   tipo?: 'PRODUCTO_TERMINADO' | 'SEMITERMINADO' | 'MATERIA_PRIMA';
   unidad?: string;
 }

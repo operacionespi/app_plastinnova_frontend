@@ -29,6 +29,8 @@ export const PERMISOS = {
   reservarInventario: 'inventario:reservar',
   verProduccion: 'produccion:ver',
   gestionarProduccion: 'produccion:gestionar',
+  despacharSolicitudes: 'solicitud:despachar',
+  recibirSolicitudes: 'solicitud:recibir',
   verEntregas: 'entrega:ver',
   gestionarEntregas: 'entrega:gestionar',
 } as const;
@@ -85,6 +87,12 @@ export const CATEGORIAS_MENU: readonly CategoriaMenu[] = [
         etiqueta: 'Producción',
         icono: 'precision_manufacturing',
         ruta: '/produccion',
+        permiso: PERMISOS.verProduccion,
+      },
+      {
+        etiqueta: 'Solicitudes de material',
+        icono: 'move_up',
+        ruta: '/solicitudes-material',
         permiso: PERMISOS.verProduccion,
       },
       {
@@ -151,6 +159,12 @@ export const OPCIONES_TABLET: readonly OpcionMenu[] = [
     icono: 'search',
     ruta: '/operador/buscar',
     permiso: PERMISOS.reportarAvance,
+  },
+  {
+    etiqueta: 'Material',
+    icono: 'move_up',
+    ruta: '/solicitudes-material',
+    permiso: PERMISOS.recibirSolicitudes,
   },
 ];
 

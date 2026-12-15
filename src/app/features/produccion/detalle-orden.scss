@@ -57,6 +57,11 @@ section {
   background-color: var(--mat-sys-surface-container-high);
   font: var(--mat-sys-label-large);
 
+  &.EN_PRODUCCION {
+    background-color: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+
   &.TERMINADA {
     background-color: var(--mat-sys-primary-container);
     color: var(--mat-sys-on-primary-container);
