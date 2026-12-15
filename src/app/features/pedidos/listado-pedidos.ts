@@ -1,8 +1,19 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpContext } from '@angular/common/http';
-import { Component, computed, effect, inject, input, linkedSignal, resource } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  resource,
+  signal,
+} from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -15,12 +26,17 @@ import { MatTableModule } from '@angular/material/table';
 import { Router, RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { KpiPedidosPorEstadoDto } from '../../api/models/kpi-pedidos-por-estado-dto';
+import { PedidoResumenDto } from '../../api/models/pedido-resumen-dto';
+import { SolicitudPedidosResponseDto } from '../../api/models/solicitud-pedidos-response-dto';
 import { estadosPedidoListar } from '../../api/fn/catalogo-estados-de-pedido/estados-pedido-listar';
 import { dashboardVendedores } from '../../api/fn/tablero-e-indicadores/dashboard-vendedores';
 import { dashboardBuscarPedidos } from '../../api/fn/tablero-e-indicadores/dashboard-buscar-pedidos';
 import { dashboardContarPedidosPorEstado } from '../../api/fn/tablero-e-indicadores/dashboard-contar-pedidos-por-estado';
+import { Sesion } from '../../core/auth/sesion';
 import { MANEJA_ERRORES } from '../../core/http/contexto';
 import { leerProblema } from '../../core/http/problema';
+import { PERMISOS } from '../../core/navegacion/navegacion';
+import { Avisos } from '../../core/ui/avisos';
 import { EstadoChip } from '../../core/ui/estado-chip';
 import { DiaPipe, UtcPipe } from '../../core/ui/fechas';
 import {
@@ -32,6 +48,7 @@ import {
   leerOrden,
   leerPagina,
 } from './filtros-pedidos';
+import { PedidoSeleccionado, SolicitarPedidos } from './solicitar-pedidos';
 import { TarjetasEstado } from './tarjetas-estado';
 import { UltimoListado } from './ultimo-listado';
 
@@ -47,6 +64,7 @@ export const PEDIDOS_POR_PAGINA = 25;
     EstadoChip,
     FormField,
     MatButtonModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -67,6 +85,12 @@ export class ListadoPedidos {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly ultimoListado = inject(UltimoListado);
+  private readonly dialogos = inject(MatDialog);
+  private readonly avisos = inject(Avisos);
+  /** Con permiso de cambiar el estado: selecciona pedidos y los solicita de una vez. */
+  protected readonly puedeSolicitar = inject(Sesion).tienePermiso(PERMISOS.cambiarEstadoPedido);
+  /** Pedidos seleccionados (de esta y otras páginas), por id. */
+  protected readonly seleccion = signal<ReadonlyMap<number, string>>(new Map());
 
   // Parámetros de la URL
   readonly numero = input<string>();
@@ -174,6 +198,7 @@ export class ListadoPedidos {
   });
 
   protected readonly columnas = [
+    ...(this.puedeSolicitar ? ['seleccion'] : []),
     'numeroPedido',
     'cliente',
     'ubicacion',
@@ -224,6 +249,84 @@ export class ListadoPedidos {
 
   protected cambiarPagina(evento: PageEvent): void {
     this.navegar({ pagina: evento.pageIndex || null });
+  }
+
+  /** Los de esta página que se pueden seleccionar: abiertos. */
+  protected readonly seleccionables = computed(() =>
+    (this.pedidos.value()?.content ?? []).filter((p) => !p.fechaCierre),
+  );
+  protected readonly todosSeleccionados = computed(() => {
+    const visibles = this.seleccionables();
+    const seleccion = this.seleccion();
+    return visibles.length > 0 && visibles.every((p) => seleccion.has(p.id ?? 0));
+  });
+  protected readonly algunoSeleccionado = computed(() =>
+    this.seleccionables().some((p) => this.seleccion().has(p.id ?? 0)),
+  );
+
+  protected seleccionado(p: PedidoResumenDto): boolean {
+    return this.seleccion().has(p.id ?? 0);
+  }
+
+  protected alternarPedido(p: PedidoResumenDto, marcado: boolean): void {
+    this.seleccion.update((actual) => {
+      const nueva = new Map(actual);
+      if (marcado) {
+        nueva.set(p.id ?? 0, p.numeroPedido ?? '');
+      } else {
+        nueva.delete(p.id ?? 0);
+      }
+      return nueva;
+    });
+  }
+
+  protected alternarPagina(marcado: boolean): void {
+    this.seleccion.update((actual) => {
+      const nueva = new Map(actual);
+      for (const p of this.seleccionables()) {
+        if (marcado) {
+          nueva.set(p.id ?? 0, p.numeroPedido ?? '');
+        } else {
+          nueva.delete(p.id ?? 0);
+        }
+      }
+      return nueva;
+    });
+  }
+
+  protected quitarSeleccion(): void {
+    this.seleccion.set(new Map());
+  }
+
+  protected solicitar(): void {
+    const pedidos: PedidoSeleccionado[] = [...this.seleccion()].map(([id, numero]) => ({
+      id,
+      numero,
+    }));
+    this.dialogos
+      .open<SolicitarPedidos, PedidoSeleccionado[], SolicitudPedidosResponseDto>(SolicitarPedidos, {
+        data: pedidos,
+        width: '560px',
+        autoFocus: 'first-tabbable',
+      })
+      .afterClosed()
+      .subscribe((resultado) => {
+        const solicitados = resultado?.solicitados?.length ?? 0;
+        if (!solicitados) {
+          return;
+        }
+        // Con rechazos el diálogo ya mostró el detalle
+        if (!resultado?.rechazados?.length) {
+          this.avisos.exito(
+            solicitados === 1
+              ? 'El pedido pasó a Solicitado.'
+              : `${solicitados} pedidos pasaron a Solicitado.`,
+          );
+        }
+        this.quitarSeleccion();
+        this.pedidos.reload();
+        this.conteos.reload();
+      });
   }
 
   protected porcentaje(procesadas = 0, solicitadas = 0): number {

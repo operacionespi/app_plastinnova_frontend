@@ -112,6 +112,19 @@
   </div>
 } @else if (pedidos.hasValue()) {
   @let pagina = pedidos.value();
+  @if (seleccion().size) {
+    <div class="barra-seleccion" role="region" aria-label="Pedidos seleccionados">
+      <span aria-live="polite">
+        {{ seleccion().size }}
+        {{ seleccion().size === 1 ? 'pedido seleccionado' : 'pedidos seleccionados' }}
+      </span>
+      <button matButton type="button" (click)="quitarSeleccion()">Quitar selección</button>
+      <button matButton="filled" type="button" (click)="solicitar()">
+        <mat-icon>playlist_add_check</mat-icon>
+        Solicitar
+      </button>
+    </div>
+  }
   <div class="tabla">
     <table
       mat-table
@@ -122,6 +135,27 @@
       (matSortChange)="ordenar($event)"
       aria-label="Pedidos"
     >
+      <ng-container matColumnDef="seleccion">
+        <th mat-header-cell *matHeaderCellDef class="seleccion">
+          <mat-checkbox
+            [checked]="todosSeleccionados()"
+            [indeterminate]="algunoSeleccionado() && !todosSeleccionados()"
+            [disabled]="!seleccionables().length"
+            (change)="alternarPagina($event.checked)"
+            aria-label="Seleccionar los pedidos abiertos de esta página"
+          />
+        </th>
+        <td mat-cell *matCellDef="let p" class="seleccion">
+          @if (!p.fechaCierre) {
+            <mat-checkbox
+              [checked]="seleccionado(p)"
+              (change)="alternarPedido(p, $event.checked)"
+              [attr.aria-label]="'Seleccionar el pedido ' + p.numeroPedido"
+            />
+          }
+        </td>
+      </ng-container>
+
       <ng-container matColumnDef="numeroPedido">
         <th
           mat-header-cell

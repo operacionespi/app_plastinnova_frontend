@@ -49,6 +49,8 @@ export type { PedidoAsignarFechaEstimadaEntrega$Params as PedidoAsignarFechaEsti
 export { pedidoAsignarFechaEstimadaEntrega as pedidoAsignarFechaEstimadaEntrega } from './fn/pedidos-agregado-raiz/pedido-asignar-fecha-estimada-entrega';
 export type { PedidoCambiarEstadoPedido$Params as PedidoCambiarEstadoPedido$Params } from './fn/pedidos-agregado-raiz/pedido-cambiar-estado-pedido';
 export { pedidoCambiarEstadoPedido as pedidoCambiarEstadoPedido } from './fn/pedidos-agregado-raiz/pedido-cambiar-estado-pedido';
+export type { PedidoSolicitarPedidos$Params as PedidoSolicitarPedidos$Params } from './fn/pedidos-agregado-raiz/pedido-solicitar-pedidos';
+export { pedidoSolicitarPedidos as pedidoSolicitarPedidos } from './fn/pedidos-agregado-raiz/pedido-solicitar-pedidos';
 export type { PedidoObtenerPedido$Params as PedidoObtenerPedido$Params } from './fn/pedidos-agregado-raiz/pedido-obtener-pedido';
 export { pedidoObtenerPedido as pedidoObtenerPedido } from './fn/pedidos-agregado-raiz/pedido-obtener-pedido';
 export type { PedidoObtenerHistorial$Params as PedidoObtenerHistorial$Params } from './fn/pedidos-agregado-raiz/pedido-obtener-historial';
