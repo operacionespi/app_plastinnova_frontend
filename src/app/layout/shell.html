@@ -33,22 +33,32 @@
     >
       <nav aria-label="Navegación principal">
         <div class="marca-lateral">PlastInnova</div>
-        <mat-nav-list>
-          @for (opcion of navegacion.opciones(); track opcion.ruta) {
-            <a
-              mat-list-item
-              [routerLink]="opcion.ruta"
-              routerLinkActive
-              #activa="routerLinkActive"
-              [activated]="activa.isActive"
-              ariaCurrentWhenActive="page"
-              (click)="pantallaAncha() || menu.close()"
-            >
-              <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>
-              <span matListItemTitle>{{ opcion.etiqueta }}</span>
-            </a>
+        @for (
+          categoria of navegacion.categorias();
+          track categoria.etiqueta;
+          let primera = $first
+        ) {
+          @if (!primera) {
+            <mat-divider />
           }
-        </mat-nav-list>
+          <mat-nav-list [attr.aria-labelledby]="'categoria-' + $index">
+            <h2 matSubheader class="categoria" [id]="'categoria-' + $index">
+              {{ categoria.etiqueta }}
+            </h2>
+            @for (opcion of categoria.opciones; track opcion.ruta) {
+              <a
+                mat-list-item
+                [routerLink]="opcion.ruta"
+                [activated]="opcion.ruta === rutaActiva()"
+                [attr.aria-current]="opcion.ruta === rutaActiva() ? 'page' : null"
+                (click)="pantallaAncha() || menu.close()"
+              >
+                <mat-icon matListItemIcon>{{ opcion.icono }}</mat-icon>
+                <span matListItemTitle>{{ opcion.etiqueta }}</span>
+              </a>
+            }
+          </mat-nav-list>
+        }
       </nav>
     </mat-sidenav>
     <mat-sidenav-content>

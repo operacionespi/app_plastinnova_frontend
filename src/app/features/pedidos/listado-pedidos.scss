@@ -146,3 +146,23 @@ mat-paginator {
   background-color: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
 }
+
+.barra-seleccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+  padding: 8px 16px;
+  border-radius: var(--mat-sys-corner-medium);
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+
+  span {
+    margin-inline-end: auto;
+  }
+}
+
+.seleccion {
+  width: 48px;
+}

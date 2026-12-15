@@ -75,8 +75,8 @@ interface Datos {
     </a>
     <h1>Nueva orden de producción</h1>
     <p class="ayuda">
-      Elija líneas de uno o varios pedidos: se agrupan por producto. Cada producto recorre los
-      procesos de su ruta y las líneas siguen a sus piezas hasta Almacén 1.
+      Elija líneas de uno o varios pedidos en estado Solicitado: se agrupan por producto. Cada
+      producto recorre los procesos de su ruta y las líneas siguen a sus piezas hasta Almacén 1.
     </p>
 
     <div class="columnas">
@@ -136,7 +136,10 @@ interface Datos {
                 <pi-estado-chip [estado]="l.estadoLinea" />
               </li>
             } @empty {
-              <li class="vacio">No hay líneas pendientes sin orden con esa búsqueda.</li>
+              <li class="vacio">
+                No hay líneas pendientes sin orden con esa búsqueda. Solo aparecen los pedidos en
+                estado Solicitado.
+              </li>
             }
           </ul>
           @if ((pagina.page?.totalElements ?? 0) > (pagina.page?.size ?? 0)) {

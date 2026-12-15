@@ -28,7 +28,7 @@ import { DatosJustificacion, Justificacion } from '../../core/ui/justificacion';
 import { NOMBRE_ESTADO_REMISION } from './entregas';
 
 /**
- * Entregas de un pedido: por línea lo entregado, lo que falta y lo disponible en la bodega de producto terminado, y
+ * Entregas de un pedido: por línea lo entregado, lo que falta y lo disponible en su bodega, y
  * el formulario para emitir una remisión. Las líneas que completan lo solicitado pasan solas a Entregado.
  */
 @Component({

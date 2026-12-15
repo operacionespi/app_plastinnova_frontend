@@ -16,6 +16,7 @@ import { usuarioActivar } from '../../api/fn/usuarios/usuario-activar';
 import { usuarioDesactivar } from '../../api/fn/usuarios/usuario-desactivar';
 import { usuarioListar } from '../../api/fn/usuarios/usuario-listar';
 import { usuarioRestablecerContrasena } from '../../api/fn/usuarios/usuario-restablecer-contrasena';
+import { usuarioBodegas } from '../../api/fn/usuarios/usuario-bodegas';
 import { usuarioRoles } from '../../api/fn/usuarios/usuario-roles';
 import { ContrasenaTemporalResponseDto } from '../../api/models/contrasena-temporal-response-dto';
 import { UsuarioResponseDto } from '../../api/models/usuario-response-dto';
@@ -66,8 +67,11 @@ export class GestionUsuarios {
   protected readonly roles = resource({
     loader: () => this.api.invoke(usuarioRoles, undefined, SIN_AVISOS()),
   });
+  protected readonly bodegas = resource({
+    loader: () => this.api.invoke(usuarioBodegas, undefined, SIN_AVISOS()),
+  });
   protected readonly error = computed(() => {
-    const e = this.usuarios.error() ?? this.roles.error();
+    const e = this.usuarios.error() ?? this.roles.error() ?? this.bodegas.error();
     return e ? leerProblema(e).mensaje : null;
   });
 
@@ -87,15 +91,23 @@ export class GestionUsuarios {
   }
 
   protected nuevo(): void {
-    this.abrirFormulario({ roles: this.roles.value() ?? [] }, (r) => {
-      const creado = r as ContrasenaTemporalResponseDto;
-      this.mostrarContrasena('Usuario creado', creado);
-    });
+    this.abrirFormulario(
+      { roles: this.roles.value() ?? [], bodegas: this.bodegas.value() ?? [] },
+      (r) => {
+        const creado = r as ContrasenaTemporalResponseDto;
+        this.mostrarContrasena('Usuario creado', creado);
+      },
+    );
   }
 
   protected editar(u: UsuarioResponseDto): void {
     this.abrirFormulario(
-      { roles: this.roles.value() ?? [], usuario: u, esPropio: this.esPropio(u) },
+      {
+        roles: this.roles.value() ?? [],
+        bodegas: this.bodegas.value() ?? [],
+        usuario: u,
+        esPropio: this.esPropio(u),
+      },
       () => this.avisos.exito(`Usuario ${u.email} actualizado.`),
     );
   }

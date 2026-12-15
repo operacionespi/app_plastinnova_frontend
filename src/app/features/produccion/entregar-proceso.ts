@@ -135,8 +135,8 @@ interface Destino {
               @for (c of consumo(); track c.codigo) {
                 <li [class.falta]="!c.alcanza">
                   <span class="codigo">{{ c.codigo }}</span>
-                  {{ c.requerido | number: '1.0-6' }} {{ c.unidad }} de {{ c.bodega }} (libres
-                  {{ c.libre | number: '1.0-6' }})
+                  {{ c.requerido | number: '1.0-6' }} {{ c.unidad }} de {{ c.bodega }} (reservadas
+                  {{ c.reservado | number: '1.0-6' }}, libres {{ c.libre | number: '1.0-6' }})
                   @if (!c.alcanza) {
                     · no alcanza
                   }
@@ -232,14 +232,14 @@ export class EntregarProceso {
   });
   protected readonly error = signal<string | null>(null);
 
-  /** Lo que consumen las piezas indicadas, contra lo libre de cada componente. */
+  /** Lo que consumen las piezas indicadas, contra lo reservado por la orden más lo libre de cada componente. */
   protected readonly consumo = computed(() => {
     const piezas = this.modelo().cantidad ?? 0;
     return (this.producto.componentes ?? [])
       .filter((c) => c.bodega)
       .map((c) => {
         const requerido = (c.cantidadPorUnidad ?? 0) * piezas;
-        return { ...c, requerido, alcanza: (c.libre ?? 0) >= requerido };
+        return { ...c, requerido, alcanza: (c.reservado ?? 0) + (c.libre ?? 0) >= requerido };
       });
   });
 

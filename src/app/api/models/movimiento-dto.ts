@@ -13,11 +13,13 @@ export interface MovimientoDto {
   numeroOrdenProduccion?: string;
   numeroPedido?: string;
   numeroRemision?: string;
+  numeroSolicitudMaterial?: string;
   observaciones?: string;
   ordenProduccionId?: number;
   origen?: string;
   pedidoId?: number;
   remisionId?: number;
+  solicitudMaterialId?: number;
   tipo?: 'ENTRADA' | 'SALIDA' | 'TRASLADO' | 'AJUSTE' | 'CARGA_INICIAL';
   unidad?: string;
   usuario?: string;

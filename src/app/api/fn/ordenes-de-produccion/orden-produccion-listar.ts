@@ -11,7 +11,7 @@ import { PagedModelOrdenProduccionResumenDto } from '../../models/paged-model-or
 
 export interface OrdenProduccionListar$Params {
   texto?: string;
-  estado?: 'ABIERTA' | 'TERMINADA' | 'ANULADA';
+  estado?: Array<'PROGRAMADA' | 'EN_PRODUCCION' | 'TERMINADA' | 'ANULADA'>;
   etapaId?: number;
   pagina?: number;
   tamano?: number;

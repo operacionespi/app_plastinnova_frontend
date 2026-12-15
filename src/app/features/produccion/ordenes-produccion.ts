@@ -10,23 +10,29 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../api/api';
 import { estadosDetalleListar } from '../../api/fn/catalogo-estados-de-linea/estados-detalle-listar';
+import { ordenProduccionAsignarReservasPendientes } from '../../api/fn/ordenes-de-produccion/orden-produccion-asignar-reservas-pendientes';
 import { ordenProduccionListar } from '../../api/fn/ordenes-de-produccion/orden-produccion-listar';
 import { OrdenProduccionResumenDto } from '../../api/models/orden-produccion-resumen-dto';
 import { Sesion } from '../../core/auth/sesion';
 import { MANEJA_ERRORES } from '../../core/http/contexto';
 import { leerProblema } from '../../core/http/problema';
 import { PERMISOS } from '../../core/navegacion/navegacion';
+import { Avisos } from '../../core/ui/avisos';
 import { DiaPipe, UtcPipe } from '../../core/ui/fechas';
-import { EstadoOrden, NOMBRE_ESTADO_ORDEN } from './produccion';
+import { ESTADOS_ABIERTOS, EstadoOrden, NOMBRE_ESTADO_ORDEN } from './produccion';
 
 const POR_PAGINA = 25;
 
+/** «ABIERTAS» = programadas y en producción; null = todas. */
+type FiltroEstado = 'ABIERTAS' | EstadoOrden | null;
+
 interface Filtros {
   texto: string;
-  estado: EstadoOrden | null;
+  estado: FiltroEstado;
   etapaId: number | null;
 }
 
@@ -46,6 +52,7 @@ interface Filtros {
     MatProgressBarModule,
     MatSelectModule,
     MatTableModule,
+    MatTooltipModule,
     RouterLink,
     UtcPipe,
   ],
@@ -57,6 +64,18 @@ interface Filtros {
         <mat-icon>route</mat-icon>
         Rutas
       </a>
+      @if (puedeReservar) {
+        <button
+          matButton="tonal"
+          type="button"
+          [disabled]="asignando()"
+          matTooltip="Las órdenes abiertas reservan, de la más antigua a la más reciente, cada componente que les falte si alcanza completo"
+          (click)="asignarPendientes()"
+        >
+          <mat-icon>lock</mat-icon>
+          Asignar pendientes
+        </button>
+      }
       @if (puedeGestionar) {
         <a matButton="filled" routerLink="/produccion/nueva">
           <mat-icon>add</mat-icon>
@@ -67,8 +86,9 @@ interface Filtros {
     <p class="ayuda">
       Cada orden produce uno o más productos. Sus piezas pasan de un proceso al siguiente con
       entregas parciales, según la ruta de cada producto, y las líneas de pedido siguen a sus
-      piezas. Al llegar a Almacén 1 se consumen los materiales y lo producido queda comprometido
-      para esas líneas.
+      piezas. Cada orden reserva sus componentes completos al crearse, por orden de llegada; las que
+      esperan material los toman con «Asignar pendientes». Al llegar a Almacén 1 se consumen los
+      materiales (primero lo reservado) y lo producido queda comprometido para esas líneas.
     </p>
 
     <form class="filtros" role="search" (submit)="buscar($event)" novalidate>
@@ -80,6 +100,7 @@ interface Filtros {
         <mat-label>Estado</mat-label>
         <mat-select [formField]="formulario.estado" (selectionChange)="buscar()">
           <mat-option [value]="null">Todas</mat-option>
+          <mat-option value="ABIERTAS">Abiertas</mat-option>
           @for (e of estados; track e) {
             <mat-option [value]="e">{{ nombreEstado[e] }}</mat-option>
           }
@@ -141,7 +162,7 @@ interface Filtros {
             <ng-container matColumnDef="etapa">
               <th mat-header-cell *matHeaderCellDef>En proceso</th>
               <td mat-cell *matCellDef="let o">
-                @if (o.estado === 'ABIERTA') {
+                @if (o.estado === 'EN_PRODUCCION') {
                   <div class="procesos">
                     @for (e of o.enProceso; track e.etapa.id) {
                       <span class="proceso">
@@ -246,13 +267,17 @@ interface Filtros {
 })
 export class OrdenesProduccion {
   private readonly api = inject(Api);
+  private readonly avisos = inject(Avisos);
+  private readonly sesion = inject(Sesion);
 
-  protected readonly puedeGestionar = inject(Sesion).tienePermiso(PERMISOS.gestionarProduccion);
+  protected readonly puedeGestionar = this.sesion.tienePermiso(PERMISOS.gestionarProduccion);
+  protected readonly puedeReservar = this.sesion.tienePermiso(PERMISOS.reservarInventario);
+  protected readonly asignando = signal(false);
   protected readonly columnas = ['numero', 'productos', 'cantidad', 'etapa', 'pedidos', 'fecha'];
-  protected readonly estados: EstadoOrden[] = ['ABIERTA', 'TERMINADA', 'ANULADA'];
+  protected readonly estados: EstadoOrden[] = ['PROGRAMADA', 'EN_PRODUCCION', 'TERMINADA', 'ANULADA'];
   protected readonly nombreEstado = NOMBRE_ESTADO_ORDEN;
 
-  protected readonly datos = signal<Filtros>({ texto: '', estado: 'ABIERTA', etapaId: null });
+  protected readonly datos = signal<Filtros>({ texto: '', estado: 'ABIERTAS', etapaId: null });
   protected readonly formulario = form(this.datos);
   protected readonly filtros = signal<Filtros>(this.datos());
   protected readonly numeroPagina = signal(0);
@@ -266,7 +291,7 @@ export class OrdenesProduccion {
     loader: ({ params: { texto, estado, etapaId, pagina, tamano } }) =>
       this.api.invoke(
         ordenProduccionListar,
-        { texto, estado: estado ?? undefined, etapaId: etapaId ?? undefined, pagina, tamano },
+        { texto, estado: estadosDe(estado), etapaId: etapaId ?? undefined, pagina, tamano },
         new HttpContext().set(MANEJA_ERRORES, true),
       ),
   });
@@ -280,8 +305,43 @@ export class OrdenesProduccion {
     this.filtros.set({ ...this.datos(), texto: this.datos().texto.trim() });
   }
 
+  /** «Asignar pendientes»: reserva por orden de llegada lo que falte a las órdenes abiertas. */
+  protected async asignarPendientes(): Promise<void> {
+    this.asignando.set(true);
+    try {
+      const r = await this.api.invoke(
+        ordenProduccionAsignarReservasPendientes,
+        {},
+        new HttpContext().set(MANEJA_ERRORES, true),
+      );
+      const reservados = r.componentesReservados ?? 0;
+      const pendientes = r.ordenesPendientes ?? [];
+      this.avisos.exito(
+        (reservados > 0
+          ? `Se reservaron ${reservados} componentes.`
+          : 'No se reservó ningún componente nuevo.') +
+          (pendientes.length
+            ? ` Siguen esperando material: ${pendientes.join(', ')}.`
+            : ' Todas las órdenes abiertas tienen sus componentes.'),
+      );
+    } catch (e) {
+      this.avisos.error(leerProblema(e).mensaje);
+    } finally {
+      this.asignando.set(false);
+    }
+  }
+
   // Las filas de mat-table no tienen tipo en la plantilla
   protected nombreDe(o: OrdenProduccionResumenDto): string {
-    return NOMBRE_ESTADO_ORDEN[o.estado ?? 'ABIERTA'];
+    return o.estado === 'PROGRAMADA'
+      ? 'Programada: sin iniciar producción'
+      : NOMBRE_ESTADO_ORDEN[o.estado ?? 'PROGRAMADA'];
   }
+}
+
+function estadosDe(filtro: FiltroEstado): EstadoOrden[] | undefined {
+  if (filtro === 'ABIERTAS') {
+    return ESTADOS_ABIERTOS;
+  }
+  return filtro ? [filtro] : undefined;
 }

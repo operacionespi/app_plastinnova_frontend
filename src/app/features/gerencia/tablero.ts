@@ -91,6 +91,8 @@ export class Tablero {
   private readonly locale = inject(LOCALE_ID);
 
   // Parámetros de la URL
+  /** Dato de la ruta: el resumen comercial lo muestra con su propio título. */
+  readonly titulo = input('Tableros');
   readonly desde = input<string>();
   readonly hasta = input<string>();
   readonly origen = input<string>();

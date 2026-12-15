@@ -1,6 +1,11 @@
 <div class="cabecera">
   <h1>Usuarios</h1>
-  <button matButton="filled" type="button" (click)="nuevo()" [disabled]="!roles.hasValue()">
+  <button
+    matButton="filled"
+    type="button"
+    (click)="nuevo()"
+    [disabled]="!roles.hasValue() || !bodegas.hasValue()"
+  >
     <mat-icon>person_add</mat-icon>
     Nuevo usuario
   </button>
@@ -32,7 +37,9 @@
 @if (error(); as mensaje) {
   <div class="mensaje-error" role="alert">
     <span>{{ mensaje }}</span>
-    <button matButton type="button" (click)="usuarios.reload(); roles.reload()">Reintentar</button>
+    <button matButton type="button" (click)="usuarios.reload(); roles.reload(); bodegas.reload()">
+      Reintentar
+    </button>
   </div>
 } @else if (usuarios.hasValue()) {
   <div class="tabla">
@@ -46,7 +53,10 @@
               <span class="tu">(usted)</span>
             }
           </span>
-          <span class="secundario">{{ u.email }}</span>
+          <!-- Sin empleado enlazado el nombre es el correo: no se repite -->
+          @if (u.nombreCompleto !== u.email) {
+            <span class="secundario">{{ u.email }}</span>
+          }
         </td>
       </ng-container>
 
@@ -58,6 +68,13 @@
               <li>{{ nombreRol(r) }}</li>
             }
           </ul>
+          @if (u.bodegas?.length) {
+            <span class="secundario">
+              @for (b of u.bodegas; track b.id; let ultima = $last) {
+                {{ b.codigo }}{{ ultima ? '' : ', ' }}
+              }
+            </span>
+          }
         </td>
       </ng-container>
 
@@ -91,9 +108,14 @@
             <mat-icon>more_vert</mat-icon>
           </button>
           <mat-menu #menu="matMenu">
-            <button mat-menu-item type="button" (click)="editar(u)" [disabled]="!roles.hasValue()">
+            <button
+              mat-menu-item
+              type="button"
+              (click)="editar(u)"
+              [disabled]="!roles.hasValue() || !bodegas.hasValue()"
+            >
               <mat-icon>edit</mat-icon>
-              Editar nombre y roles
+              Editar roles y bodegas
             </button>
             @if (!esPropio(u)) {
               @if (u.activo) {

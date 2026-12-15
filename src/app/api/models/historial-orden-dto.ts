@@ -9,6 +9,6 @@ export interface HistorialOrdenDto {
   fecha?: string;
   id?: number;
   observaciones?: string;
-  tipo?: 'CREACION' | 'CAMBIO_ETAPA' | 'EDICION' | 'ANULACION';
+  tipo?: 'CREACION' | 'CAMBIO_ETAPA' | 'EDICION' | 'INICIO_PRODUCCION' | 'ANULACION';
   usuario?: string;
 }

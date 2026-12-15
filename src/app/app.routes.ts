@@ -85,6 +85,19 @@ export const routes: Routes = [
         data: { permiso: PERMISOS.verProduccion },
       },
       {
+        path: 'produccion/fabricas',
+        title: 'Fábricas',
+        loadComponent: () => import('./features/produccion/fabricas').then((m) => m.Fabricas),
+        data: { permiso: PERMISOS.verProduccion },
+      },
+      {
+        path: 'solicitudes-material',
+        title: 'Solicitudes de material',
+        loadComponent: () =>
+          import('./features/produccion/solicitudes-material').then((m) => m.SolicitudesMaterial),
+        data: { permiso: PERMISOS.verProduccion },
+      },
+      {
         path: 'produccion/:id',
         title: 'Orden de producción',
         loadComponent: () =>
@@ -147,12 +160,21 @@ export const routes: Routes = [
           import('./features/usuarios/gestion-usuarios').then((m) => m.GestionUsuarios),
         data: { permiso: PERMISOS.gestionarUsuarios },
       },
+      // Resúmenes de las categorías del menú
       {
-        path: 'gerencia/tablero',
-        title: 'Tableros',
+        path: 'comercial',
+        title: 'Comercial',
         loadComponent: () => import('./features/gerencia/tablero').then((m) => m.Tablero),
-        data: { permiso: PERMISOS.verIndicadores },
+        data: { permiso: PERMISOS.verIndicadores, titulo: 'Resumen comercial' },
       },
+      {
+        path: 'manufactura',
+        title: 'Manufactura',
+        loadComponent: () => import('./features/operador/cola-trabajo').then((m) => m.ColaTrabajo),
+        data: { permiso: PERMISOS.reportarAvance, titulo: 'Resumen de manufactura' },
+      },
+      // Enlaces anteriores al menú por categorías
+      { path: 'gerencia/tablero', redirectTo: 'comercial' },
       {
         path: 'cuenta',
         title: 'Cambiar contraseña',

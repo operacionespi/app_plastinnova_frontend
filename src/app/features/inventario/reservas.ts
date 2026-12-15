@@ -38,7 +38,7 @@ const POR_PAGINA = 25;
   template: `
     <form class="filtros" role="search" (submit)="buscar($event)" novalidate>
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="texto">
-        <mat-label>Ítem o número de pedido</mat-label>
+        <mat-label>Ítem, pedido u orden de producción</mat-label>
         <input matInput type="search" autocomplete="off" [formField]="formulario.texto" />
       </mat-form-field>
       <button matButton="filled" type="submit">
@@ -59,15 +59,24 @@ const POR_PAGINA = 25;
           <table
             mat-table
             [dataSource]="pagina.content ?? []"
-            aria-label="Reservas de producto terminado"
+            aria-label="Reservas de pedidos y órdenes de producción"
           >
             <ng-container matColumnDef="pedido">
-              <th mat-header-cell *matHeaderCellDef>Pedido</th>
+              <th mat-header-cell *matHeaderCellDef>Para</th>
               <td mat-cell *matCellDef="let r">
-                <a class="codigo" [routerLink]="['/pedidos', r.pedidoId, 'materiales']">{{
-                  r.numeroPedido
-                }}</a>
-                <span class="secundario">Línea {{ r.posicion ?? '—' }} · {{ r.estadoLinea }}</span>
+                @if (r.numeroOrden) {
+                  <a class="codigo" [routerLink]="['/produccion', r.ordenId]">{{
+                    r.numeroOrden
+                  }}</a>
+                  <span class="secundario">Componente de {{ r.productoOrden }}</span>
+                } @else {
+                  <a class="codigo" [routerLink]="['/pedidos', r.pedidoId, 'materiales']">{{
+                    r.numeroPedido
+                  }}</a>
+                  <span class="secundario"
+                    >Línea {{ r.posicion ?? '—' }} · {{ r.estadoLinea }}</span
+                  >
+                }
               </td>
             </ng-container>
             <ng-container matColumnDef="item">
@@ -85,7 +94,9 @@ const POR_PAGINA = 25;
               <th mat-header-cell *matHeaderCellDef class="numero">Comprometido</th>
               <td mat-cell *matCellDef="let r" class="numero">
                 {{ r.cantidad | number: '1.0-6' }} <span class="secundario">{{ r.unidad }}</span>
-                <span class="secundario de">de {{ r.cantidadSolicitada | number }}</span>
+                @if (r.cantidadSolicitada != null) {
+                  <span class="secundario de">de {{ r.cantidadSolicitada | number }}</span>
+                }
               </td>
             </ng-container>
             <ng-container matColumnDef="usuario">

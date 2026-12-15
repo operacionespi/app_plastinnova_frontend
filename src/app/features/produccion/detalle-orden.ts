@@ -13,8 +13,12 @@ import { firstValueFrom } from 'rxjs';
 import { Api } from '../../api/api';
 import { ordenProduccionAnular } from '../../api/fn/ordenes-de-produccion/orden-produccion-anular';
 import { ordenProduccionDesvincular } from '../../api/fn/ordenes-de-produccion/orden-produccion-desvincular';
+import { ordenProduccionIniciarProduccion } from '../../api/fn/ordenes-de-produccion/orden-produccion-iniciar-produccion';
+import { ordenProduccionLiberarComponentes } from '../../api/fn/ordenes-de-produccion/orden-produccion-liberar-componentes';
 import { ordenProduccionObtener } from '../../api/fn/ordenes-de-produccion/orden-produccion-obtener';
 import { ordenProduccionQuitarProducto } from '../../api/fn/ordenes-de-produccion/orden-produccion-quitar-producto';
+import { ordenProduccionReservarComponentes } from '../../api/fn/ordenes-de-produccion/orden-produccion-reservar-componentes';
+import { ordenProduccionSolicitarMaterial } from '../../api/fn/ordenes-de-produccion/orden-produccion-solicitar-material';
 import { HistorialOrdenDto } from '../../api/models/historial-orden-dto';
 import { LineaOrdenDto } from '../../api/models/linea-orden-dto';
 import { OrdenProduccionDto } from '../../api/models/orden-produccion-dto';
@@ -32,13 +36,14 @@ import { NOMBRE_TIPO_MOVIMIENTO } from '../inventario/inventario';
 import { DatosEntrega, EntregarProceso } from './entregar-proceso';
 import { FormularioOrden } from './formulario-orden';
 import { DatosProducto, FormularioProducto } from './formulario-producto';
-import { NOMBRE_ESTADO_ORDEN, NOMBRE_TIPO_ENTREGA } from './produccion';
+import { NOMBRE_ESTADO_ORDEN, NOMBRE_ESTADO_SOLICITUD, NOMBRE_TIPO_ENTREGA } from './produccion';
 import { VincularLineas } from './vincular-lineas';
 
 const NOMBRE_TIPO_HISTORIAL: Record<NonNullable<HistorialOrdenDto['tipo']>, string> = {
   CREACION: 'Creada',
   CAMBIO_ETAPA: 'Avance',
   EDICION: 'Edición',
+  INICIO_PRODUCCION: 'Inicio de producción',
   ANULACION: 'Anulada',
 };
 
@@ -76,10 +81,12 @@ export class DetalleOrden {
   protected readonly puede = {
     gestionar: this.sesion.tienePermiso(PERMISOS.gestionarProduccion),
     entregar: this.sesion.tienePermiso(PERMISOS.reportarAvance),
+    reservar: this.sesion.tienePermiso(PERMISOS.reservarInventario),
   };
   protected readonly nombreEstado = NOMBRE_ESTADO_ORDEN;
   protected readonly nombreHistorial = NOMBRE_TIPO_HISTORIAL;
   protected readonly nombreEntrega = NOMBRE_TIPO_ENTREGA;
+  protected readonly nombreSolicitud = NOMBRE_ESTADO_SOLICITUD;
   protected readonly nombreMovimiento = NOMBRE_TIPO_MOVIMIENTO;
   protected readonly columnasLineas = ['pedido', 'etapa', 'cantidad', 'entrega', 'acciones'];
   protected readonly columnasComponentes = [
@@ -87,6 +94,8 @@ export class DetalleOrden {
     'bodega',
     'porUnidad',
     'requerido',
+    'reservado',
+    'enFabrica',
     'libre',
   ];
 
@@ -102,6 +111,29 @@ export class DetalleOrden {
     (this.orden.value()?.productos ?? []).some((p) => !p.terminado),
   );
   protected readonly ocupado = signal(false);
+  private readonly componentesEnCurso = computed(() =>
+    (this.orden.value()?.productos ?? [])
+      .filter((p) => !p.terminado)
+      .flatMap((p) => p.componentes ?? [])
+      .filter((c) => c.bodega),
+  );
+  protected readonly tieneReservas = computed(() =>
+    (this.orden.value()?.productos ?? []).some((p) =>
+      (p.componentes ?? []).some((c) => (c.reservado ?? 0) > 0),
+    ),
+  );
+  /** Hay componentes reservados en el almacén que aún no están en la fábrica: se pueden solicitar. */
+  protected readonly porSolicitar = computed(() =>
+    this.componentesEnCurso().some((c) => (c.reservado ?? 0) > (c.reservadoEnFabrica ?? 0)),
+  );
+  protected readonly reservaCompleta = computed(() =>
+    this.componentesEnCurso().every((c) => c.reservadoCompleto),
+  );
+
+  /** Consume componentes pero su ruta no indica la fábrica del primer paso. */
+  protected sinFabrica(p: ProductoOrdenDto): boolean {
+    return !p.fabricaConsumo && (p.componentes ?? []).some((c) => c.bodega);
+  }
 
   protected faltanMateriales(p: ProductoOrdenDto): boolean {
     return (p.componentes ?? []).some((c) => !c.alcanza);
@@ -187,13 +219,84 @@ export class DetalleOrden {
     );
   }
 
+  protected async reservarComponentes(o: OrdenProduccionDto): Promise<void> {
+    this.ocupado.set(true);
+    try {
+      const actualizada = await this.api.invoke(
+        ordenProduccionReservarComponentes,
+        { id: o.id ?? 0 },
+        new HttpContext().set(MANEJA_ERRORES, true),
+      );
+      this.orden.set(actualizada);
+      this.avisos.exito(
+        this.reservaCompleta()
+          ? `${actualizada.numero}: componentes reservados.`
+          : `${actualizada.numero}: se reservó lo que alcanzó; faltan componentes sin libre suficiente.`,
+      );
+    } catch (e) {
+      this.avisos.error(leerProblema(e).mensaje);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  protected async iniciarProduccion(o: OrdenProduccionDto): Promise<void> {
+    await this.confirmarYEjecutar(
+      {
+        titulo: `Iniciar producción de ${o.numero}`,
+        mensaje:
+          'La orden pasa a En producción: desde ahí se registran entregas entre procesos y sus componentes reservados ya no se liberan. No vuelve a Programada.',
+        accion: 'Iniciar producción',
+      },
+      () =>
+        this.api.invoke(
+          ordenProduccionIniciarProduccion,
+          { id: o.id ?? 0 },
+          new HttpContext().set(MANEJA_ERRORES, true),
+        ),
+    );
+  }
+
+  protected async solicitarMaterial(o: OrdenProduccionDto): Promise<void> {
+    await this.confirmarYEjecutar(
+      {
+        titulo: `Solicitar material para ${o.numero}`,
+        mensaje:
+          'Se pide a cada almacén lo reservado que aún no se ha pedido, para la fábrica del primer proceso de cada producto: una solicitud por almacén y fábrica. El almacén las despacha desde Solicitudes de material.',
+        accion: 'Solicitar',
+      },
+      () =>
+        this.api.invoke(
+          ordenProduccionSolicitarMaterial,
+          { id: o.id ?? 0 },
+          new HttpContext().set(MANEJA_ERRORES, true),
+        ),
+    );
+  }
+
+  protected async liberarComponentes(o: OrdenProduccionDto): Promise<void> {
+    await this.confirmarYEjecutar(
+      {
+        titulo: 'Liberar componentes',
+        mensaje: `Lo reservado por ${o.numero} queda libre para otras órdenes o pedidos (lo ya despachado sigue en la fábrica) y sus solicitudes de material pendientes se anulan. La orden vuelve a esperar su turno y no puede iniciar producción hasta reservarlo de nuevo.`,
+        accion: 'Liberar',
+      },
+      () =>
+        this.api.invoke(
+          ordenProduccionLiberarComponentes,
+          { id: o.id ?? 0 },
+          new HttpContext().set(MANEJA_ERRORES, true),
+        ),
+    );
+  }
+
   protected anular(o: OrdenProduccionDto): void {
     this.dialogos
       .open<Justificacion, DatosJustificacion, OrdenProduccionDto>(Justificacion, {
         data: {
           titulo: `Anular ${o.numero}`,
           mensaje:
-            'La orden no se podrá retomar. Las piezas en proceso salen de la orden, lo que llegó al almacén sigue en el inventario y las líneas que atiende quedan en su etapa.',
+            'La orden no se podrá retomar. Las piezas en proceso salen de la orden, lo que llegó al almacén sigue en el inventario, sus componentes reservados quedan libres y las líneas que atiende quedan en su etapa.',
           accion: 'Anular orden',
           ejecutar: (justificacion) =>
             this.api.invoke(

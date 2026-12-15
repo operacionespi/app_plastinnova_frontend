@@ -7,10 +7,12 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { Api } from '../../api/api';
 import { rutaProduccionActualizar } from '../../api/fn/rutas-de-produccion/ruta-produccion-actualizar';
 import { rutaProduccionCrear } from '../../api/fn/rutas-de-produccion/ruta-produccion-crear';
 import { EstadoResponseDto } from '../../api/models/estado-response-dto';
+import { FabricaDto } from '../../api/models/fabrica-dto';
 import { RutaProduccionDto } from '../../api/models/ruta-produccion-dto';
 import { MANEJA_ERRORES } from '../../core/http/contexto';
 import { leerProblema } from '../../core/http/problema';
@@ -20,6 +22,15 @@ export interface DatosRuta {
   ruta?: RutaProduccionDto;
   /** Etapas que pueden ser procesos de una ruta. */
   procesos: EstadoResponseDto[];
+  /** Bodegas de tipo fábrica, con sus procesos. */
+  fabricas: FabricaDto[];
+}
+
+/** Un paso elegido: el proceso y las fábricas que lo hacen (0 = sin elegir; internacional 0 = la misma). */
+interface Paso {
+  etapa: EstadoResponseDto;
+  fabricaId: number;
+  fabricaInternacionalId: number;
 }
 
 interface Modelo {
@@ -28,7 +39,7 @@ interface Modelo {
   activa: boolean;
 }
 
-/** Crea o edita una ruta: nombre, descripción y los procesos en orden. Devuelve la ruta guardada. */
+/** Crea o edita una ruta: nombre, descripción y los procesos en orden con su fábrica. Devuelve la ruta guardada. */
 @Component({
   selector: 'pi-formulario-ruta',
   imports: [
@@ -39,6 +50,7 @@ interface Modelo {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatSelectModule,
   ],
   template: `
     <h2 mat-dialog-title>{{ datos.ruta ? 'Editar ' + datos.ruta.nombre : 'Nueva ruta' }}</h2>
@@ -65,7 +77,8 @@ interface Modelo {
         <fieldset class="grupo">
           <legend>Procesos, en orden</legend>
           <ol class="elegidos">
-            @for (e of elegidos(); track e.id; let i = $index; let ultimo = $last) {
+            @for (p of elegidos(); track p.etapa.id; let i = $index; let ultimo = $last) {
+              @let e = p.etapa;
               <li>
                 <span
                   class="punto"
@@ -99,6 +112,35 @@ interface Modelo {
                 >
                   <mat-icon>close</mat-icon>
                 </button>
+                <div class="fabricas">
+                  @let opciones = fabricasDe(e);
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Fábrica</mat-label>
+                    <mat-select
+                      [value]="p.fabricaId || null"
+                      (valueChange)="elegirFabrica(i, 'fabricaId', $event)"
+                    >
+                      @for (f of opciones; track f.id) {
+                        <mat-option [value]="f.id">{{ f.codigo }} · {{ f.descripcion }}</mat-option>
+                      }
+                    </mat-select>
+                    @if (!opciones.length) {
+                      <mat-hint>Ninguna fábrica hace {{ e.nombre }}</mat-hint>
+                    }
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Para internacionales</mat-label>
+                    <mat-select
+                      [value]="p.fabricaInternacionalId"
+                      (valueChange)="elegirFabrica(i, 'fabricaInternacionalId', $event)"
+                    >
+                      <mat-option [value]="0">La misma</mat-option>
+                      @for (f of opciones; track f.id) {
+                        <mat-option [value]="f.id">{{ f.codigo }} · {{ f.descripcion }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                </div>
               </li>
             } @empty {
               <li class="vacio">Agregue al menos un proceso.</li>
@@ -114,7 +156,10 @@ interface Modelo {
               }
             </div>
           }
-          <p class="ayuda">Después del último proceso, las piezas van al almacén.</p>
+          <p class="ayuda">
+            Cada paso lo hace una fábrica con ese proceso (se configuran en Fábricas). Después del
+            último proceso, las piezas van al almacén.
+          </p>
         </fieldset>
 
         @if (datos.ruta) {
@@ -143,9 +188,10 @@ interface Modelo {
 
       li {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 4px;
-        padding-left: 12px;
+        padding: 0 0 8px 12px;
         border-radius: var(--mat-sys-corner-small);
         background-color: var(--mat-sys-surface-container);
       }
@@ -156,6 +202,17 @@ interface Modelo {
     }
     .crece {
       flex: 1;
+    }
+    .fabricas {
+      display: flex;
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-right: 12px;
+
+      mat-form-field {
+        flex: 1 1 200px;
+      }
     }
     .disponibles {
       display: flex;
@@ -186,18 +243,46 @@ export class FormularioRuta {
     maxLength(d.nombre, 100, { message: 'Máximo 100 caracteres.' });
     maxLength(d.descripcion, 255, { message: 'Máximo 255 caracteres.' });
   });
-  protected readonly elegidos = signal<EstadoResponseDto[]>(this.datos.ruta?.etapas ?? []);
+  protected readonly elegidos = signal<Paso[]>(
+    (this.datos.ruta?.pasos ?? []).map((p) => ({
+      etapa: p.etapa ?? {},
+      fabricaId: p.fabrica?.id ?? 0,
+      fabricaInternacionalId: p.fabricaInternacional?.id ?? 0,
+    })),
+  );
   protected readonly disponibles = computed(() =>
-    this.datos.procesos.filter((p) => !this.elegidos().some((e) => e.id === p.id)),
+    this.datos.procesos.filter((p) => !this.elegidos().some((e) => e.etapa.id === p.id)),
   );
   protected readonly error = signal<string | null>(null);
 
+  /** Fábricas que hacen el proceso. */
+  protected fabricasDe(etapa: EstadoResponseDto): FabricaDto[] {
+    return this.datos.fabricas.filter((f) => f.procesos?.some((p) => p.id === etapa.id));
+  }
+
   protected agregar(etapa: EstadoResponseDto): void {
-    this.elegidos.update((e) => [...e, etapa]);
+    // Si solo una fábrica hace el proceso, queda elegida
+    const opciones = this.fabricasDe(etapa);
+    this.elegidos.update((e) => [
+      ...e,
+      {
+        etapa,
+        fabricaId: opciones.length === 1 ? (opciones[0].id ?? 0) : 0,
+        fabricaInternacionalId: 0,
+      },
+    ]);
   }
 
   protected quitar(etapa: EstadoResponseDto): void {
-    this.elegidos.update((e) => e.filter((x) => x.id !== etapa.id));
+    this.elegidos.update((e) => e.filter((x) => x.etapa.id !== etapa.id));
+  }
+
+  protected elegirFabrica(
+    indice: number,
+    campo: 'fabricaId' | 'fabricaInternacionalId',
+    id: number,
+  ): void {
+    this.elegidos.update((e) => e.map((p, i) => (i === indice ? { ...p, [campo]: id } : p)));
   }
 
   protected mover(indice: number, delta: number): void {
@@ -215,12 +300,21 @@ export class FormularioRuta {
       this.error.set('La ruta debe tener al menos un proceso.');
       return;
     }
+    const sinFabrica = this.elegidos().find((p) => !p.fabricaId);
+    if (sinFabrica) {
+      this.error.set(`Elija la fábrica que hace ${sinFabrica.etapa.nombre}.`);
+      return;
+    }
     await submit(this.formulario, async () => {
       const m = this.modelo();
       const body = {
         nombre: m.nombre.trim(),
         descripcion: m.descripcion.trim() || undefined,
-        etapaIds: this.elegidos().map((e) => e.id ?? 0),
+        pasos: this.elegidos().map((p) => ({
+          etapaId: p.etapa.id ?? 0,
+          fabricaId: p.fabricaId,
+          fabricaInternacionalId: p.fabricaInternacionalId || undefined,
+        })),
         activa: m.activa,
       };
       const contexto = new HttpContext().set(MANEJA_ERRORES, true);

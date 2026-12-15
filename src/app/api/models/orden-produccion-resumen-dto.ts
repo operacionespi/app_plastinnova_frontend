@@ -7,7 +7,7 @@ export interface OrdenProduccionResumenDto {
   cantidad?: number;
   cantidadRecibida?: number;
   enProceso?: Array<EtapaProductoDto>;
-  estado?: 'ABIERTA' | 'TERMINADA' | 'ANULADA';
+  estado?: 'PROGRAMADA' | 'EN_PRODUCCION' | 'TERMINADA' | 'ANULADA';
   fechaCierre?: string;
   fechaCreacion?: string;
   fechaRequerida?: string;

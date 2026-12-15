@@ -57,6 +57,11 @@ section {
   background-color: var(--mat-sys-surface-container-high);
   font: var(--mat-sys-label-large);
 
+  &.EN_PRODUCCION {
+    background-color: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+
   &.TERMINADA {
     background-color: var(--mat-sys-primary-container);
     color: var(--mat-sys-on-primary-container);
@@ -142,6 +147,20 @@ td .secundario {
 .falta {
   color: var(--mat-sys-error);
   font-weight: 500;
+}
+
+.completo {
+  color: var(--mat-sys-primary);
+  font-weight: 500;
+}
+
+.estado-reserva {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
 }
 
 .acciones {

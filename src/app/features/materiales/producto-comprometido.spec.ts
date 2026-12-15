@@ -10,7 +10,8 @@ import { ProductoComprometido } from './producto-comprometido';
 const SIN_COMPROMETER: ReservasPedidoDto = {
   pedidoId: 9,
   numeroPedido: '20451',
-  bodega: '1A001',
+  bodegaNacional: '1P004',
+  bodegaInternacional: '1P003',
   estado: 'SIN_COMPROMETER',
   lineas: [
     {
@@ -20,6 +21,7 @@ const SIN_COMPROMETER: ReservasPedidoDto = {
       itemCodigo: '0111/AH/MULTI',
       descripcion: '0111 Lat Ah',
       unidad: 'Und',
+      bodega: '1P004',
       estadoLinea: 'Creado',
       cantidadSolicitada: 10,
       reservada: 0,

@@ -26,27 +26,26 @@ describe('Navegacion', () => {
     expect(nav.rutaInicio()).toBe('/operador/cola');
   });
 
-  it('coordinador: menú completo, sin búsqueda de operador, entra a pedidos', () => {
+  it('coordinador: menú por categorías, sin búsqueda de operador, entra al resumen comercial', () => {
     const nav = navegacionPara(COORDINADOR);
-    expect(nav.opciones().map((o) => o.etiqueta)).toEqual([
-      'Pedidos',
-      'Cola de trabajo',
-      'Tableros',
-      'Estados',
-      'Sincronización',
+    expect(nav.categorias().map((c) => [c.etiqueta, c.opciones.map((o) => o.etiqueta)])).toEqual([
+      ['Comercial', ['Resumen', 'Pedidos']],
+      ['Manufactura', ['Resumen']],
+      ['Configuración', ['Estados', 'Sincronización']],
     ]);
     expect(nav.modoTablet()).toBe(false);
-    expect(nav.rutaInicio()).toBe('/pedidos');
+    expect(nav.rutaInicio()).toBe('/comercial');
   });
 
   it('sin sesión el inicio es el login (la redirección corre antes que los guards)', () => {
     expect(navegacionPara(null).rutaInicio()).toBe('/login');
   });
 
-  it('gerencia: solo consulta, entra a los tableros', () => {
+  it('gerencia: solo consulta comercial, entra al resumen comercial', () => {
     const nav = navegacionPara(GERENTE);
-    expect(nav.opciones().map((o) => o.etiqueta)).toEqual(['Pedidos', 'Tableros']);
-    expect(nav.rutaInicio()).toBe('/gerencia/tablero');
+    expect(nav.categorias().map((c) => c.etiqueta)).toEqual(['Comercial']);
+    expect(nav.opciones().map((o) => o.etiqueta)).toEqual(['Resumen', 'Pedidos']);
+    expect(nav.rutaInicio()).toBe('/comercial');
     expect(nav.nombreRoles()).toBe('Gerencia');
   });
 
@@ -57,6 +56,23 @@ describe('Navegacion', () => {
       permisos: [...COORDINADOR.permisos, 'usuario:gestionar'],
     };
     expect(navegacionPara(admin).opciones().at(-1)?.etiqueta).toBe('Usuarios');
+  });
+
+  it('con producción: fábricas y rutas en Configuración; se marca la opción más específica', () => {
+    const nav = navegacionPara({
+      ...COORDINADOR,
+      permisos: [...COORDINADOR.permisos, 'produccion:ver'],
+    });
+    expect(nav.categorias().at(-1)?.opciones.map((o) => o.etiqueta)).toEqual([
+      'Estados',
+      'Sincronización',
+      'Fábricas',
+      'Rutas de producción',
+    ]);
+    expect(nav.opcionActiva('/produccion/fabricas')).toBe('/produccion/fabricas');
+    expect(nav.opcionActiva('/produccion/rutas?x=1')).toBe('/produccion/rutas');
+    expect(nav.opcionActiva('/produccion/12')).toBe('/produccion');
+    expect(nav.opcionActiva('/produccionx')).toBeUndefined();
   });
 
   it('con contraseña temporal entra a cambiarla', () => {
