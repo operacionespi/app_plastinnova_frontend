@@ -17,6 +17,8 @@ export type { UsuarioActivar$Params as UsuarioActivar$Params } from './fn/usuari
 export { usuarioActivar as usuarioActivar } from './fn/usuarios/usuario-activar';
 export type { UsuarioRoles$Params as UsuarioRoles$Params } from './fn/usuarios/usuario-roles';
 export { usuarioRoles as usuarioRoles } from './fn/usuarios/usuario-roles';
+export type { UsuarioBodegas$Params as UsuarioBodegas$Params } from './fn/usuarios/usuario-bodegas';
+export { usuarioBodegas as usuarioBodegas } from './fn/usuarios/usuario-bodegas';
 export type { RutaProduccionActualizar$Params as RutaProduccionActualizar$Params } from './fn/rutas-de-produccion/ruta-produccion-actualizar';
 export { rutaProduccionActualizar as rutaProduccionActualizar } from './fn/rutas-de-produccion/ruta-produccion-actualizar';
 export type { RutaProduccionEliminar$Params as RutaProduccionEliminar$Params } from './fn/rutas-de-produccion/ruta-produccion-eliminar';

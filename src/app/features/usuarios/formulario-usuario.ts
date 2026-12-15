@@ -14,9 +14,11 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { Api } from '../../api/api';
 import { usuarioActualizar } from '../../api/fn/usuarios/usuario-actualizar';
 import { usuarioCrear } from '../../api/fn/usuarios/usuario-crear';
+import { BodegaDto } from '../../api/models/bodega-dto';
 import { ContrasenaTemporalResponseDto } from '../../api/models/contrasena-temporal-response-dto';
 import { RolResponseDto } from '../../api/models/rol-response-dto';
 import { UsuarioResponseDto } from '../../api/models/usuario-response-dto';
@@ -26,6 +28,8 @@ import { nombreRol } from './usuarios';
 
 export interface DatosFormularioUsuario {
   roles: readonly RolResponseDto[];
+  /** Almacenes y fábricas que se pueden asignar. */
+  bodegas: readonly BodegaDto[];
   /** Sin usuario: creación. */
   usuario?: UsuarioResponseDto;
   /** El administrador editándose a sí mismo: no puede quitarse el rol de Administrador. */
@@ -44,6 +48,7 @@ export type ResultadoFormularioUsuario = ContrasenaTemporalResponseDto | Usuario
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
   ],
   templateUrl: './formulario-usuario.html',
   styleUrl: './formulario-usuario.scss',
@@ -58,7 +63,10 @@ export class FormularioUsuario {
   protected readonly datos = signal({
     email: this.entrada.usuario?.email ?? '',
     roles: [...(this.entrada.usuario?.roles ?? [])],
+    bodegas: (this.entrada.usuario?.bodegas ?? []).map((b) => b.id ?? 0),
   });
+  protected readonly almacenes = this.entrada.bodegas.filter((b) => b.tipo === 'ALMACEN');
+  protected readonly fabricas = this.entrada.bodegas.filter((b) => b.tipo === 'FABRICA');
   // Mismas reglas que el backend (UsuarioCreacionRequestDTO / UsuarioEdicionRequestDTO)
   protected readonly formulario = form(this.datos, (d) => {
     required(d.email, { message: 'Escriba el correo.' });
@@ -78,6 +86,16 @@ export class FormularioUsuario {
     return !!this.entrada.esPropio && codigo === 'ADMIN';
   }
 
+  /** Almacenista sin bodegas: no verá ninguna solicitud de material. */
+  protected almacenistaSinBodegas(): boolean {
+    const { roles, bodegas } = this.datos();
+    return roles.includes('ALMACENISTA') && !bodegas.length;
+  }
+
+  protected cambiarBodegas(ids: number[]): void {
+    this.datos.update((d) => ({ ...d, bodegas: ids }));
+  }
+
   protected alternarRol(codigo: string, marcado: boolean): void {
     this.formulario.roles().markAsTouched();
     this.datos.update((d) => ({
@@ -90,7 +108,7 @@ export class FormularioUsuario {
     evento.preventDefault();
     this.error.set(null);
     await submit(this.formulario, async () => {
-      const { email: correo, roles } = this.datos();
+      const { email: correo, roles, bodegas } = this.datos();
       const contexto = new HttpContext().set(MANEJA_ERRORES, true);
       try {
         const resultado = this.entrada.usuario
@@ -98,7 +116,7 @@ export class FormularioUsuario {
               usuarioActualizar,
               {
                 id: this.entrada.usuario.id ?? 0,
-                body: { roles },
+                body: { roles, bodegas },
               },
               contexto,
             )
@@ -108,6 +126,7 @@ export class FormularioUsuario {
                 body: {
                   email: correo.trim().toLowerCase(),
                   roles,
+                  bodegas,
                 },
               },
               contexto,

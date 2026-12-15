@@ -161,7 +161,7 @@ type Vista = EstadoSolicitud | 'TODAS';
                         Anular
                       </button>
                     }
-                    @if (puede.despachar) {
+                    @if (puede.despachar && atiende(s.bodegaOrigen?.codigo)) {
                       <button
                         matButton="filled"
                         type="button"
@@ -172,7 +172,9 @@ type Vista = EstadoSolicitud | 'TODAS';
                         Despachar
                       </button>
                     }
-                  } @else if (s.estado === 'DESPACHADA' && puede.recibir) {
+                  } @else if (
+                    s.estado === 'DESPACHADA' && puede.recibir && atiende(s.fabrica?.codigo)
+                  ) {
                     <button
                       matButton="filled"
                       type="button"
@@ -359,7 +361,18 @@ export class SolicitudesMaterial {
   protected readonly error = computed(() =>
     this.solicitudes.error() ? leerProblema(this.solicitudes.error()).mensaje : null,
   );
+  /** Bodegas asignadas al usuario (V29): sin ninguna atiende todas. */
+  private readonly misBodegas = computed(() => new Set(this.sesion.usuario()?.bodegas ?? []));
+
+  protected atiende(codigo: string | undefined): boolean {
+    const mias = this.misBodegas();
+    return !mias.size || mias.has(codigo ?? '');
+  }
+
   protected readonly vacio = computed(() => {
+    if (this.sesion.usuario()?.sinBodegas) {
+      return 'No tiene bodegas asignadas: pida al administrador que le asigne sus almacenes.';
+    }
     switch (this.vista()) {
       case 'PENDIENTE':
         return 'No hay solicitudes por despachar.';

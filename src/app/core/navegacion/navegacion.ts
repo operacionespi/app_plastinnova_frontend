@@ -172,6 +172,7 @@ export const OPCIONES_TABLET: readonly OpcionMenu[] = [
 const INICIO_POR_ROL: Record<string, string> = {
   OPERADOR: '/operador/cola',
   GERENCIA: '/comercial',
+  ALMACENISTA: '/solicitudes-material',
 };
 
 export const NOMBRES_ROL: Record<string, string> = {
@@ -180,6 +181,7 @@ export const NOMBRES_ROL: Record<string, string> = {
   SUPERVISOR: 'Supervisor',
   OPERADOR: 'Operador',
   GERENCIA: 'Gerencia',
+  ALMACENISTA: 'Almacenista',
 };
 
 @Service()

@@ -60,6 +60,32 @@
       }
     </fieldset>
 
+    <mat-form-field appearance="outline">
+      <mat-label>Bodegas que atiende</mat-label>
+      <mat-select
+        multiple
+        [value]="datos().bodegas"
+        (selectionChange)="cambiarBodegas($event.value)"
+      >
+        <mat-optgroup label="Almacenes">
+          @for (b of almacenes; track b.id) {
+            <mat-option [value]="b.id">{{ b.codigo }} · {{ b.descripcion }}</mat-option>
+          }
+        </mat-optgroup>
+        <mat-optgroup label="Fábricas">
+          @for (b of fabricas; track b.id) {
+            <mat-option [value]="b.id">{{ b.codigo }} · {{ b.descripcion }}</mat-option>
+          }
+        </mat-optgroup>
+      </mat-select>
+      <mat-hint>
+        Con bodegas, solo ve las solicitudes de material que salen de ellas o llegan a ellas.
+      </mat-hint>
+    </mat-form-field>
+    @if (almacenistaSinBodegas()) {
+      <p class="nota">Un almacenista sin bodegas no ve ninguna solicitud de material.</p>
+    }
+
     @if (!edicion) {
       <p class="nota">
         El sistema genera una contraseña temporal y se la mostrará al guardar. El usuario deberá
